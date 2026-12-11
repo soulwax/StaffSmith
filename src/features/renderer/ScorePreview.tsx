@@ -810,10 +810,12 @@ export function ScorePreview({
     onPrintScore()
   }
 
+  const printPageFormat = PAGE_FORMATS[partLayoutPresetId === 'advanced' ? advancedLayoutSettings.pageFormat : 'a4']
   const showAdvancedControls = partLayoutPresetId === 'advanced'
 
   return (
     <SectionCard title="Score" className="score-preview-card">
+      <style>{`@page { size: ${printPageFormat.widthMm}mm ${printPageFormat.heightMm}mm; margin: 0; }`}</style>
       <div className="preview-toolbar" aria-label="Score preview actions">
         <div className="preview-toolbar__controls">
           <div className="preview-preset-control">
