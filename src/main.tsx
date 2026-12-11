@@ -6,6 +6,7 @@ import { App } from './App'
 import './workspace-theme.css'
 import './dark-theme.css'
 import './features/editor/notation-colors.css'
+import './mellow-theme.css'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
