@@ -145,7 +145,7 @@ describe('MusicXML export', () => {
     expect(xml).toContain('<beats>5</beats>')
     expect(xml).toContain('<beat-type>4</beat-type>')
     expect(xml).toContain('<per-minute>120</per-minute>')
-    expect(xml).toContain('<words font-weight="bold">intro</words>')
+    expect(xml).toContain('<words font-weight="bold" default-y="75">intro</words>')
   })
 
   it('serializes StaffScript clef, key signature, and time signature directives', () => {

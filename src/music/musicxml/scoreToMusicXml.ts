@@ -613,7 +613,7 @@ function renderDirectionEvent(event: DirectionEvent): string {
   if (event.directionKind === 'section') {
     return `      <direction placement="above">
         <direction-type>
-          <words font-weight="bold">${escapeXml(event.text)}</words>
+          <words font-weight="bold" default-y="75">${escapeXml(event.text)}</words>
         </direction-type>
       </direction>`
   }
