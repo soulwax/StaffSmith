@@ -14,9 +14,12 @@ describe('bundled examples', () => {
     const result = parseScoreInput(example.mode, example.input)
     expect(result.errors).toEqual([])
     expect(result.warnings).toEqual([])
-    expect(result.value.measures).toHaveLength(16)
+    expect(result.value.measures).toHaveLength(example.id === 'lightning-on-the-sea' ? 32 : 16)
+    if (result.value.leftHand) {
+      expect(result.value.leftHand).toHaveLength(result.value.measures.length)
+    }
     const capacity = getMeasureCapacityUnits(result.value.metadata.beats, result.value.metadata.beatType)
-    for (const measure of result.value.measures) {
+    for (const measure of [...result.value.measures, ...(result.value.leftHand ?? [])]) {
       expect(sumMeasureUnits(measure.events.filter(isRhythmicEvent).map((event) => event.duration))).toBe(capacity)
     }
     const xml = scoreToMusicXml(result.value)

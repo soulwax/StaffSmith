@@ -67,6 +67,20 @@ section lightning {
   p :Gbmaj7 Gb4 Bb4 Db5 Eb5 F5 Ab5 ; :Dbmaj7 Db5 F5 Ab5 Db6 q R
 }
 
+section undertow {
+  mp :Ebm7 Eb4 Gb4 Bb4 Db5 Bb4 Gb4 ; :Ab7 Ab4 C5 Eb5 Gb5 Eb5 C5 ;
+  :Dbmaj7 use wave ; :Gbmaj7 Gb4 Db5 Bb5 Ab5 Db5 Bb4 ;
+  :Bbm7 Bb4 F5 Db6 F5 Db5 F4 ; :Ebm7 Eb5 Bb4 Gb4 Bb4 Db5 Bb4 ;
+  :Ab7 Ab4 Eb5 Gb5 Eb5 C5 Ab4 ; :Dbmaj7 Db5 q F5 q Ab5 q
+}
+
+section clearing {
+  p :Gbmaj7 use gleam ; :Ebm7 Eb4 Gb4 Bb4 Gb4 Db5 Gb4 ;
+  :Ab7 C5 Eb5 Gb5 Eb5 C5 Ab4 ; :Dbmaj7 use wave ;
+  :Bbm7 F5 Db5 Bb4 F4 Bb4 Db5 ; :Gbmaj7 Bb5 Ab5 Db5 Bb4 Gb4 Db4 ;
+  :Ab7 Eb5 C5 Ab4 Gb4 Eb4 C4 ; pp :Dbmaj7 Db4 h R q
+}
+
 left {
   Db2 q ::Dbmaj7 h ; Bb2 q ::Bbm7 h ;
   Gb2 q ::Gbmaj7 h ; Ab2 q ::Ab7 h ;
@@ -75,7 +89,15 @@ left {
   Bb2 q ::Bbm7 h ; Gb2 q ::Gbmaj7 h ;
   Eb2 q ::Ebm7 h ; Ab2 q ::Ab7 h ;
   Db2 q ::Dbmaj7 h ; Bb2 q ::Bbm7 h ;
-  Gb2 q ::Gbmaj7 h ; Db2 q ::Dbmaj7 h
+  Gb2 q ::Gbmaj7 h ; Db2 q ::Dbmaj7 h ;
+  Eb2 q ::Ebm7 h ; Ab2 q ::Ab7 h ;
+  Db2 q ::Dbmaj7 h ; Gb2 q ::Gbmaj7 h ;
+  Bb2 q ::Bbm7 h ; Eb2 q ::Ebm7 h ;
+  Ab2 q ::Ab7 h ; Db2 q ::Dbmaj7 h ;
+  Gb2 q ::Gbmaj7 h ; Eb2 q ::Ebm7 h ;
+  Ab2 q ::Ab7 h ; Db2 q ::Dbmaj7 h ;
+  Bb2 q ::Bbm7 h ; Gb2 q ::Gbmaj7 h ;
+  Ab2 q ::Ab7 h ; Db2 h ::Dbmaj7 q
 }`,
   },
 ]

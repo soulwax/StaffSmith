@@ -79,6 +79,7 @@ declare global {
 }
 
 const BASE_PREVIEW_ZOOM = 0.84
+const GRAND_STAFF_ZOOM_FACTOR = 0.86
 const FIXED_ENGRAVING_WIDTH = 720
 const UNTITLED_SCORE_TITLE = 'Untitled sketch'
 const PAGE_FORMAT_OPTIONS = Object.entries(PAGE_FORMATS).map(([value, definition]) => ({
@@ -644,7 +645,9 @@ export function ScorePreview({
         }
 
         const zoomableDisplay = osmd as ZoomableDisplay
-        applyZoom(zoomableDisplay, BASE_PREVIEW_ZOOM * (deferredPartLayoutPreset.previewNoteScale / 100))
+        // Grand-staff scores carry a first system with clef, key, time and tempo plus stacked chords, so engrave them a touch smaller to keep every row at the full measure count.
+        const grandStaffScale = musicXml.includes('<staves>2</staves>') ? GRAND_STAFF_ZOOM_FACTOR : 1
+        applyZoom(zoomableDisplay, BASE_PREVIEW_ZOOM * grandStaffScale * (deferredPartLayoutPreset.previewNoteScale / 100))
         osmd.render()
         const hasContent = await waitForRenderedSvgContent(
           renderTarget,

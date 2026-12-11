@@ -176,13 +176,19 @@ function keyToFifths(key: string): number {
 function buildLayoutPlan(score: Score, options: ScoreSheetOptions): Map<number, MeasureLayoutPlan> {
   const plan = new Map<number, MeasureLayoutPlan>()
   const measuresPerSystem = clampInteger(options.measuresPerSystem, 1, 12)
-  const systemsPerPage = clampInteger(options.systemsPerPageTarget, 1, 13)
+  // A grand staff is roughly 1.5x taller than a single staff, so fewer systems fit on a page.
+  const requestedSystemsPerPage = clampInteger(options.systemsPerPageTarget, 1, 13)
+  const systemsPerPage = score.leftHand ? Math.max(1, Math.floor(requestedSystemsPerPage * 2 / 3)) : requestedSystemsPerPage
+  const firstSystemShortfall = 0
   const measuresPerPage = measuresPerSystem * systemsPerPage
-  const pageBreaks = computePageBreaks(score, measuresPerPage)
+  const pageBreaks = computePageBreaks(score, measuresPerPage, measuresPerPage - firstSystemShortfall)
+  const pageStarts = [0, ...[...pageBreaks].sort((a, b) => a - b)]
   const cueMeasures = computeCueMeasures(score)
 
   score.measures.forEach((_, index) => {
-    const newSystem = index > 0 && index % measuresPerSystem === 0
+    const pageStart = pageStarts.filter((start) => start <= index).at(-1) ?? 0
+    const relative = index - pageStart + (pageStart === 0 ? firstSystemShortfall : 0)
+    const newSystem = index > pageStart && relative % measuresPerSystem === 0
     const newPage = pageBreaks.has(index)
     const cuePitch = cueMeasures.get(index)
 
@@ -198,9 +204,9 @@ function buildLayoutPlan(score: Score, options: ScoreSheetOptions): Map<number, 
   return plan
 }
 
-function computePageBreaks(score: Score, measuresPerPage: number): Set<number> {
+function computePageBreaks(score: Score, measuresPerPage: number, firstPageMeasures = measuresPerPage): Set<number> {
   const breaks = new Set<number>()
-  let target = measuresPerPage
+  let target = firstPageMeasures
   let previousBreak = 0
 
   while (target < score.measures.length) {
