@@ -8,18 +8,13 @@ export function AboutPage() {
       <div className="about-page">
         <div className="about-story">
           <p>
-            By training, a neuroscientist. By vocation, a programmer. By calling, a teacher —
-            delivering lectures in Amsterdam to students who still believe the brain holds a few
-            unsolved mysteries.
+            StaffSmith is for my daughter. She reaches for the piano without being asked, plays
+            notes that have no name yet, and treats every sound as though it deserves to exist.
+            I wanted any tune she hums to be something she could also write down.
           </p>
           <p>
-            Between grading papers and git commits, there is a small girl. She reaches for the
-            piano without being asked, plays notes that have no name yet, and treats every sound
-            as though it deserves to exist. StaffSmith began as a question she made obvious:
-            what if any note you could hum, you could also write down?
-          </p>
-          <p>
-            This is that attempt.
+            I&rsquo;m a physician, and a hobby programmer and musician, among a dozen other
+            hobbies. This is a small project made with love, and it is still growing.
           </p>
         </div>
 
