@@ -1,4 +1,4 @@
-import { Code2, ExternalLink } from 'lucide-react'
+import { ExternalLink } from 'lucide-react'
 import { SectionCard } from '../../components/SectionCard'
 import './AboutPage.css'
 
@@ -24,15 +24,6 @@ export function AboutPage() {
         </div>
 
         <div className="about-links">
-          <a
-            className="about-link"
-            href="https://github.com/soulwax/StaffSmith"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Code2 size={15} aria-hidden="true" />
-            GitHub Repository
-          </a>
           <a
             className="about-link"
             href="https://legal.bluesix.dev"

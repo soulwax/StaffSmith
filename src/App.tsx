@@ -12,13 +12,11 @@ import {
   PanelRightOpen,
   Ruler,
   Save,
-  ScrollText,
 } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import './app.css'
 import { SectionCard } from './components/SectionCard'
 import { AboutPage } from './features/about/AboutPage'
-import { ChangelogPage } from './features/changelog/ChangelogPage'
 import { EditorPanel } from './features/editor/EditorPanel'
 import { EXAMPLES } from './features/editor/examples'
 import { SyntaxHelp } from './features/help/SyntaxHelp'
@@ -32,7 +30,7 @@ import type {
 } from './lib/apiTypes'
 import { copyText, downloadTextFile, toSafeFilename } from './lib/fileActions'
 import { getScoreInsights } from './music/analysis/scoreInsights'
-import type { InputMode, NotePitch, ParseError, ParseResult, Score } from './music/model/types'
+import type { InputMode, ParseError, ParseResult, Score } from './music/model/types'
 import { scoreToMusicXml } from './music/musicxml/scoreToMusicXml'
 import {
   DEFAULT_ADVANCED_PART_LAYOUT_SETTINGS,
@@ -66,107 +64,7 @@ const DEFAULT_PROJECT_TITLE = 'Take Five - 1st Flute'
 const LEGACY_PROJECT_TITLE = 'Untitled sketch'
 const API_TIMEOUT_MS = 45_000
 const API_PREFLIGHT_TIMEOUT_MS = 3_000
-type AppView = 'workspace' | 'help' | 'changelog' | 'about'
-
-type StudioToneAccent = 'a' | 'b' | 'c' | 'd' | 'e' | 'f' | 'g' | 'neutral'
-
-type StudioToneTag = {
-  key: string
-  label: string
-  accent: StudioToneAccent
-}
-
-const NOTE_ACCENT_BY_STEP: Record<NotePitch['step'], StudioToneAccent> = {
-  A: 'a',
-  B: 'b',
-  C: 'c',
-  D: 'd',
-  E: 'e',
-  F: 'f',
-  G: 'g',
-}
-
-function formatPitchClass(pitch: NotePitch) {
-  if (pitch.alter === 1) {
-    return `${pitch.step}#`
-  }
-
-  if (pitch.alter === -1) {
-    return `${pitch.step}b`
-  }
-
-  return pitch.step
-}
-
-function getToneAccent(label: string): StudioToneAccent {
-  const match = label.match(/\b([A-G])([#b]?)/i)
-  if (!match) {
-    return 'neutral'
-  }
-
-  const step = match[1]?.toUpperCase() as NotePitch['step'] | undefined
-  if (!step || !(step in NOTE_ACCENT_BY_STEP)) {
-    return 'neutral'
-  }
-
-  return NOTE_ACCENT_BY_STEP[step]
-}
-
-function createToneTag(label: string): StudioToneTag {
-  return {
-    key: label,
-    label,
-    accent: getToneAccent(label),
-  }
-}
-
-function getStudioPalette(score: Score | null) {
-  const toneMap = new Map<string, StudioToneTag>()
-  const harmonyMap = new Map<string, StudioToneTag>()
-
-  const addTone = (label: string | null | undefined) => {
-    const normalized = label?.trim()
-    if (!normalized || toneMap.has(normalized)) {
-      return
-    }
-
-    toneMap.set(normalized, createToneTag(normalized))
-  }
-
-  const addHarmony = (label: string) => {
-    const normalized = label.trim()
-    if (!normalized || harmonyMap.has(normalized)) {
-      return
-    }
-
-    harmonyMap.set(normalized, createToneTag(normalized))
-  }
-
-  if (score) {
-    for (const measure of score.measures) {
-      for (const event of measure.events) {
-        if (event.kind === 'note') {
-          addTone(formatPitchClass(event.pitch))
-          continue
-        }
-
-        if (event.kind === 'chord') {
-          addHarmony(event.symbol)
-          addTone(formatPitchClass(event.root))
-
-          for (const tone of event.tones) {
-            addTone(tone)
-          }
-        }
-      }
-    }
-  }
-
-  return {
-    toneTags: [...toneMap.values()].slice(0, 10),
-    harmonyTags: [...harmonyMap.values()].slice(0, 6),
-  }
-}
+type AppView = 'workspace' | 'help' | 'about'
 
 function formatModeLabel(mode: InputMode) {
   return mode === 'notes' ? 'StaffScript Notes' : 'StaffScript Chords'
@@ -184,10 +82,6 @@ function formatProjectTimestamp(value: string) {
 function getCurrentView(): AppView {
   if (window.location.hash === '#/help') {
     return 'help'
-  }
-
-  if (window.location.hash === '#/changelog') {
-    return 'changelog'
   }
 
   if (window.location.hash === '#/about') {
@@ -434,6 +328,7 @@ export function App() {
   )
   const [analysis, setAnalysis] = useState<ComposerAssistResult | null>(initialDraft?.analysis ?? null)
   const [isSaving, setIsSaving] = useState(false)
+  const [recentOpen, setRecentOpen] = useState(false)
   const [isInspectorOpen, setIsInspectorOpen] = useState(false)
   const [serverMessage, setServerMessage] = useState<string | null>(null)
 
@@ -441,7 +336,6 @@ export function App() {
   const warnings = state.parseResult.warnings
   const errors = state.parseResult.errors
   const insights = useMemo(() => getScoreInsights(activeScore), [activeScore])
-  const studioPalette = useMemo(() => getStudioPalette(activeScore), [activeScore])
 
   useEffect(() => {
     const handleHashChange = () => setView(getCurrentView())
@@ -563,7 +457,8 @@ export function App() {
     setProjectId(project.id)
     setProjectTitle(project.title)
     setAnalysis(project.analysis)
-    updateDraft(project.mode, project.input)
+    setState(renderInput(project.mode, project.input, project.title, partLayoutPresetId, advancedLayoutSettings))
+    setRecentOpen(false)
     setServerMessage(`Loaded ${project.title}.`)
   }
 
@@ -571,7 +466,8 @@ export function App() {
     setProjectId(null)
     setProjectTitle(DEFAULT_PROJECT_TITLE)
     setAnalysis(null)
-    updateDraft(initialExample.mode, initialExample.input)
+    setState(renderInput(initialExample.mode, initialExample.input, DEFAULT_PROJECT_TITLE, partLayoutPresetId, advancedLayoutSettings))
+    setRecentOpen(false)
     setServerMessage('New sketch ready.')
   }
 
@@ -645,6 +541,23 @@ export function App() {
             <button type="button" className="icon-button" onClick={newSketch} aria-label="New sketch" title="New sketch">
               <FilePlus2 size={17} aria-hidden="true" />
             </button>
+            <button type="button" className="icon-button" onClick={saveCurrentProject} disabled={isSaving} aria-label="Save project" title="Save project">
+              <Save size={17} aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              className="icon-button"
+              onClick={() => {
+                if (!recentOpen) void refreshProjects()
+                setRecentOpen(!recentOpen)
+              }}
+              aria-label="Recent projects"
+              aria-expanded={recentOpen}
+              aria-controls="recent-projects"
+              title="Recent projects"
+            >
+              <FolderOpen size={17} aria-hidden="true" />
+            </button>
             <button type="button" className="icon-button" onClick={copySource} aria-label="Copy source" title="Copy source">
               <Copy size={17} aria-hidden="true" />
             </button>
@@ -652,6 +565,30 @@ export function App() {
               <Download size={17} aria-hidden="true" />
             </button>
           </div>
+          {recentOpen ? (
+            <div id="recent-projects" className="recent-projects" onKeyDown={(event) => { if (event.key === 'Escape') setRecentOpen(false) }}>
+              <div className="recent-projects__header">
+                <strong>Recent projects</strong>
+                <button type="button" className="ghost-button" onClick={() => setRecentOpen(false)}>Close</button>
+              </div>
+              {serverMessage ? <p className="recent-projects__message" role="status">{serverMessage}</p> : null}
+              {projects.length > 0 ? (
+                <div className="project-list" aria-label="Recent saved projects">
+                  {projects.map((project) => (
+                    <button key={project.id} type="button" className="project-row" onClick={() => loadProject(project)}>
+                      <span className="project-row__title">{project.title}</span>
+                      <span className="project-row__meta">
+                        <span className={project.mode === 'notes' ? 'project-mode-pill project-mode-pill--notes' : 'project-mode-pill project-mode-pill--chords'}>
+                          {formatModeLabel(project.mode)}
+                        </span>
+                        <span>{formatProjectTimestamp(project.updatedAt)}</span>
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              ) : null}
+            </div>
+          ) : null}
         </div>
         <nav className="workspace-nav" aria-label="Primary">
           <a className={view === 'workspace' ? 'is-active' : ''} href="#/" aria-label="Workspace" title="Workspace">
@@ -659,14 +596,6 @@ export function App() {
           </a>
           <a className={view === 'help' ? 'is-active' : ''} href="#/help" aria-label="Syntax help" title="Syntax help">
             <CircleHelp size={17} aria-hidden="true" />
-          </a>
-          <a
-            className={view === 'changelog' ? 'is-active' : ''}
-            href="#/changelog"
-            aria-label="Changelog"
-            title="Changelog"
-          >
-            <ScrollText size={17} aria-hidden="true" />
           </a>
           <a
             className={view === 'about' ? 'is-active' : ''}
@@ -704,6 +633,13 @@ export function App() {
         </div>
       </header>
 
+      {serverMessage && !recentOpen ? (
+        <div className="project-notice">
+          <span role="status">{serverMessage}</span>
+          <button type="button" className="ghost-button" onClick={() => setServerMessage(null)} aria-label="Dismiss message">×</button>
+        </div>
+      ) : null}
+
       {view === 'help' ? (
         <main className="help-layout">
           <SyntaxHelp />
@@ -711,10 +647,6 @@ export function App() {
       ) : view === 'about' ? (
         <main className="help-layout">
           <AboutPage />
-        </main>
-      ) : view === 'changelog' ? (
-        <main className="help-layout">
-          <ChangelogPage />
         </main>
       ) : (
       <main className="layout">
@@ -729,66 +661,6 @@ export function App() {
             onSelectExample={handleSelectExample}
           />
 
-          <SectionCard title="Sketch Workshop" className="ai-studio-card">
-            <div className="ai-studio-section">
-              <span className="ai-studio-label">Shape &amp; inspect</span>
-
-              {studioPalette.toneTags.length > 0 ? (
-                <div className="studio-signal-row" aria-label="Score signals">
-                  <div className="studio-signal-strip">
-                    <span className="studio-signal-pill">{formatModeLabel(state.mode)}</span>
-                    <span className="studio-signal-pill studio-signal-pill--muted">{insights.density}</span>
-                    <span className="studio-signal-pill studio-signal-pill--muted">{insights.pitchRange}</span>
-                  </div>
-                  <div className="studio-tag-deck" aria-label="Tonal palette">
-                    {studioPalette.toneTags.map((tag) => (
-                      <span key={tag.key} className={`studio-tone-tag studio-tone-tag--${tag.accent}`}>
-                        {tag.label}
-                      </span>
-                    ))}
-                  </div>
-                  {studioPalette.harmonyTags.length > 0 ? (
-                    <div className="studio-harmony-strip" aria-label="Harmony palette">
-                      {studioPalette.harmonyTags.map((tag) => (
-                        <span key={tag.key} className={`studio-harmony-tag studio-tone-tag--${tag.accent}`}>
-                          {tag.label}
-                        </span>
-                      ))}
-                    </div>
-                  ) : null}
-                </div>
-              ) : null}
-
-              <div className="studio-actions studio-actions--smart">
-                <button type="button" className="secondary-button" onClick={saveCurrentProject} disabled={isSaving}>
-                  <Save size={16} aria-hidden="true" />
-                  Save
-                </button>
-                <button type="button" className="ghost-button" onClick={refreshProjects}>
-                  <FolderOpen size={16} aria-hidden="true" />
-                  Recent
-                </button>
-              </div>
-            </div>
-
-            {serverMessage ? <p className="studio-status-message">{serverMessage}</p> : null}
-
-            {projects.length > 0 ? (
-              <div className="project-list project-list--studio" aria-label="Recent saved projects">
-                {projects.map((project) => (
-                  <button key={project.id} type="button" className="project-row" onClick={() => loadProject(project)}>
-                    <span className="project-row__title">{project.title}</span>
-                    <span className="project-row__meta">
-                      <span className={project.mode === 'notes' ? 'project-mode-pill project-mode-pill--notes' : 'project-mode-pill project-mode-pill--chords'}>
-                        {formatModeLabel(project.mode)}
-                      </span>
-                      <span>{formatProjectTimestamp(project.updatedAt)}</span>
-                    </span>
-                  </button>
-                ))}
-              </div>
-            ) : null}
-          </SectionCard>
         </div>
 
         <div className="preview-column">

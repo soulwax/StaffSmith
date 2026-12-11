@@ -20,8 +20,7 @@
   "scripts": {
     "dev": "vite",
     "dev:full": "pnpm dlx vercel@latest dev",
-    "sync:changelog": "node scripts/sync-changelog.mjs",
-    "build": "pnpm sync:changelog && tsc -b && vite build",
+    "build": "tsc -b && vite build",
     "lint": "eslint .",
     "preview": "vite preview",
     "test": "vitest run"
