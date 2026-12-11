@@ -50,6 +50,10 @@ export interface ChordEvent {
   tones: string[]
 }
 
+export interface HarmonyEvent extends Omit<ChordEvent, 'kind' | 'duration'> {
+  kind: 'harmony'
+}
+
 export type DirectionKind = 'dynamic' | 'expression' | 'hairpin' | 'section'
 
 export interface DirectionEvent {
@@ -62,7 +66,7 @@ export interface DirectionEvent {
 
 export type RhythmEvent = NoteEvent | RestEvent | ChordEvent
 
-export type ScoreEvent = RhythmEvent | DirectionEvent
+export type ScoreEvent = RhythmEvent | DirectionEvent | HarmonyEvent
 
 export function isRhythmicEvent(event: ScoreEvent): event is RhythmEvent {
   return event.kind === 'note' || event.kind === 'rest' || event.kind === 'chord'

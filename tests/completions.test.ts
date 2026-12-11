@@ -51,3 +51,10 @@ describe('StaffScript completions', () => {
     }
   })
 })
+
+describe('harmony completions', () => {
+  it('completes chord symbols with their marker in the unified editor', () => {
+    const item = getCompletions(':F#ma', 5, 'notes').find((entry) => entry.label === ':F#maj7')
+    expect(item).toMatchObject({ insert: ':F#maj7', start: 0, end: 5 })
+  })
+})

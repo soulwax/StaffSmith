@@ -21,6 +21,12 @@ const durations: Item[] = [
   { label: 'q', insert: 'q', detail: 'Quarter note' }, { label: 'h', insert: 'h', detail: 'Half note' },
   { label: 'w', insert: 'w', detail: 'Whole note' }, { label: '8', insert: '8', detail: 'Eighth note' },
   { label: '16', insert: '16', detail: 'Sixteenth note' }, { label: '32', insert: '32', detail: 'Thirty-second note' },
+  { label: 'quarter', insert: 'quarter', detail: 'Quarter note' },
+  { label: 'half', insert: 'half', detail: 'Half note' },
+  { label: 'whole', insert: 'whole', detail: 'Whole note' },
+  { label: 'eighth', insert: 'eighth', detail: 'Eighth note' },
+  { label: 'sixteenth', insert: 'sixteenth', detail: 'Sixteenth note' },
+  { label: 'thirtysecond', insert: 'thirtysecond', detail: 'Thirty-second note' },
 ]
 const common: Item[] = [
   { label: 'section', insert: 'section theme {\n  C4 q, E4 q, G4 h\n}', detail: 'Named section' },
@@ -40,11 +46,20 @@ const chords: Item[] = ['C', 'Cm', 'Cmaj7', 'Cm7', 'C7', 'Cdim', 'Caug', 'Csus2'
 const directiveValues: Record<string, string[]> = {
   clef: ['treble', 'violin', 'bass', 'alto', 'tenor'], mode: ['notes', 'chords'],
   time: ['4/4', '3/4', '2/4', '5/4', '6/8', 'common', 'cut'],
-  dur: ['q', 'h', 'w', '8', '16', '32'], key: ['C', 'G', 'D', 'F', 'Bb', 'Am', 'Dm', 'Em'],
+  dur: ['q', 'h', 'w', '8', '16', '32', 'quarter', 'half', 'whole', 'eighth', 'sixteenth', 'thirtysecond'], key: ['C', 'G', 'D', 'F', 'Bb', 'Am', 'Dm', 'Em'],
 }
 
 export function getCompletions(input: string, position: number, mode: InputMode, explicit = false): Completion[] {
   const before = input.slice(0, position)
+  const harmonyPrefix = before.match(/:([A-Ga-g](?:#|b)?[a-zA-Z0-9]*)$/)
+  if (harmonyPrefix) {
+    const prefix = harmonyPrefix[1] ?? ''
+    const root = prefix.match(/^[A-Ga-g](?:#|b)?/)?.[0] ?? 'C'
+    const end = position + (input.slice(position).match(/^[a-zA-Z0-9#]*/)?.[0].length ?? 0)
+    return chords.map((item) => root + item.label.slice(1))
+      .filter((symbol) => symbol.toLowerCase().startsWith(prefix.toLowerCase()))
+      .map((symbol) => ({ label: `:${symbol}`, insert: `:${symbol}`, detail: 'Chord symbol', start: position - prefix.length - 1, end }))
+  }
   const line = before.slice(before.lastIndexOf('\n') + 1)
   // Free-text expressions and quoted metadata are not StaffScript tokens.
   if ((line.match(/"/g)?.length ?? 0) % 2 || line.lastIndexOf('[') > line.lastIndexOf(']')) return []
@@ -73,7 +88,7 @@ export function getCompletions(input: string, position: number, mode: InputMode,
     items = [...names].map((name) => ({ label: name, insert: name, detail: 'Defined phrase' }))
   } else if (prefix.startsWith('@')) {
     if (line.slice(0, line.length - prefix.length).trim()) return []
-    items = directives.map((item) => item.label === '@mode' ? { ...item, insert: `@mode=${mode}` } : item.label === '@motif' && mode === 'chords' ? { ...item, insert: '@motif phrase = Cmaj7 | Am7' } : item)
+    items = directives.map((item) => item.label === '@mode' ? { ...item, insert: `@mode=${mode}` } : item.label === '@motif' && mode === 'chords' ? { ...item, insert: '@motif phrase = Cmaj7 ; Am7' } : item)
   } else if (/\b(?:[A-Ga-g](?:#|b)?\d+|R|rest|pause)\s+$/i.test(previous) && mode === 'notes') {
     items = durations
   } else {
@@ -81,12 +96,12 @@ export function getCompletions(input: string, position: number, mode: InputMode,
     const chordRoot = prefix.match(/^[A-Ga-g](?:#|b)?/)?.[0]
     const matchingChords = chordRoot ? chords.map((item) => ({ ...item, label: chordRoot + item.label.slice(1), insert: chordRoot + item.insert.slice(1) })) : chords
     const availableDirectives = explicit && !prefix && !line.trim()
-      ? directives.map((item) => item.label === '@mode' ? { ...item, insert: `@mode=${mode}` } : item.label === '@motif' && mode === 'chords' ? { ...item, insert: '@motif phrase = Cmaj7 | Am7' } : item)
+      ? directives.map((item) => item.label === '@mode' ? { ...item, insert: `@mode=${mode}` } : item.label === '@motif' && mode === 'chords' ? { ...item, insert: '@motif phrase = Cmaj7 ; Am7' } : item)
       : []
     items = [...availableDirectives, ...common, ...(mode === 'notes' ? notes : matchingChords)]
     if (mode === 'chords') {
       items = items.map((item) => item.label === 'section' || item.label === 'repeat'
-        ? { ...item, insert: item.insert.replace('C4 q, E4 q, G4 h', 'Cmaj7 | Am7 | Dm7 G7 | Cmaj7') }
+        ? { ...item, insert: item.insert.replace('C4 q, E4 q, G4 h', 'Cmaj7 ; Am7 ; Dm7 G7 ; Cmaj7') }
         : item)
     }
   }

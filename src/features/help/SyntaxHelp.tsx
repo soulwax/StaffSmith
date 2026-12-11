@@ -17,7 +17,7 @@ const STAFFSCRIPT_FEATURES = [
   {
     title: 'Composition structure',
     copy: 'Headers, sections, motifs, repeats, dynamics, and expression text live in the same script.',
-    example: 'section theme { use call | repeat 2 { D5 q } }',
+    example: 'section theme { use call ; repeat 2 { D5 q } }',
   },
   {
     title: 'Engraving pipeline',
@@ -45,7 +45,7 @@ const STAFFSCRIPT_STARTER = `@version=0.1
 
 mp [airy flute]
 @motif call = ( D5 q, F5 q, A5 h )
-section intro { use call | < G5 q, A5 q, B5 q, A5 q }`
+section intro { use call ; < G5 q, A5 q, B5 q, A5 q }`
 
 export function SyntaxHelp() {
   return (
@@ -87,12 +87,12 @@ export function SyntaxHelp() {
           <code>@key=Dm</code>
           <code>@tempo=120</code>
           <code>@time=5/4</code>
-          <code>@dur=q</code>
+          <code>@dur=quarter</code>
         </div>
         <div>
           <h3>Notes</h3>
-          <p>Use pitch+octave with optional duration.</p>
-          <code>C4 q</code>
+          <p>Use pitch and octave with an optional duration. You can write q, h, w, 8, 16, 32 or their names: quarter, half, whole, eighth, sixteenth, thirtysecond.</p>
+          <code>C4 quarter</code>
           <code>F#3 h</code>
           <code>Bb5 8</code>
           <code>G5 16</code>
@@ -113,12 +113,11 @@ export function SyntaxHelp() {
         </div>
         <div>
           <h3>Chords</h3>
-          <p>Use common lead-sheet symbols.</p>
-          <code>C</code>
-          <code>Cm</code>
-          <code>Cmaj7</code>
-          <code>Cadd9</code>
-          <code>F#dim</code>
+          <p>Prefix a chord with : to place it at the next note or rest. Chords do not use up time; change chords between notes as needed.</p>
+          <code>:Cmaj7 C4 q, E4 q, G4 h</code>
+          <code>:Dm7 D4 h, :G7 G4 h</code>
+          <code>:F#dim R w</code>
+          <p>Use an octave for notes (C4) and : for chords (:C7), so a dominant seventh cannot be confused with a high note. Older chord-only projects keep their original timing. To mix in notes, prefix chords with : and add notes or rests for timing.</p>
         </div>
         <div>
           <h3>Sections</h3>
@@ -162,8 +161,8 @@ export function SyntaxHelp() {
         </div>
         <div>
           <h3>Bars</h3>
-          <p>Separate measures with a bar line.</p>
-          <code>|</code>
+          <p>Separate measures with a semicolon. Older scores may still use |.</p>
+          <code>C4 w ; G4 w</code>
         </div>
       </div>
 
@@ -189,7 +188,7 @@ export function SyntaxHelp() {
           {NOTE_SYNTAX_EXAMPLES.map((example) => <code key={example}>{example}</code>)}
         </div>
         <div>
-          <strong>StaffScript chords</strong>
+          <strong>Melody and chords</strong>
           {CHORD_SYNTAX_EXAMPLES.map((example) => <code key={example}>{example}</code>)}
         </div>
       </div>

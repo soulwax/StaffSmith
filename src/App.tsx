@@ -8,10 +8,12 @@ import {
   Info,
   LayoutDashboard,
   Music2,
+  Moon,
   PanelRightClose,
   PanelRightOpen,
   Ruler,
   Save,
+  Sun,
 } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import './app.css'
@@ -60,6 +62,7 @@ type LocalDraft = {
 }
 
 const AUTOSAVE_KEY = 'staffsmith:draft:v2'
+const THEME_KEY = 'staffsmith:theme'
 const DEFAULT_PROJECT_TITLE = 'Take Five - 1st Flute'
 const LEGACY_PROJECT_TITLE = 'Untitled sketch'
 const API_TIMEOUT_MS = 45_000
@@ -67,7 +70,7 @@ const API_PREFLIGHT_TIMEOUT_MS = 3_000
 type AppView = 'workspace' | 'help' | 'about'
 
 function formatModeLabel(mode: InputMode) {
-  return mode === 'notes' ? 'StaffScript Notes' : 'StaffScript Chords'
+  return mode === 'notes' ? 'StaffScript' : 'StaffScript (legacy chords)'
 }
 
 function formatProjectTimestamp(value: string) {
@@ -317,6 +320,13 @@ export function App() {
     initialDraft?.advancedLayoutSettings ?? DEFAULT_ADVANCED_PART_LAYOUT_SETTINGS,
   ))
   const [view, setView] = useState<AppView>(() => getCurrentView())
+  const [theme, setTheme] = useState<'light' | 'dark'>(() => {
+    try {
+      return window.localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light'
+    } catch {
+      return 'light'
+    }
+  })
   const [projectId, setProjectId] = useState<string | null>(initialDraft?.projectId ?? null)
   const [projectTitle, setProjectTitle] = useState(initialDraft?.projectTitle ?? DEFAULT_PROJECT_TITLE)
   const [projects, setProjects] = useState<SavedProject[]>([])
@@ -336,6 +346,15 @@ export function App() {
   const warnings = state.parseResult.warnings
   const errors = state.parseResult.errors
   const insights = useMemo(() => getScoreInsights(activeScore), [activeScore])
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme
+    try {
+      window.localStorage.setItem(THEME_KEY, theme)
+    } catch {
+      // Theme selection still works for this session when storage is unavailable.
+    }
+  }, [theme])
 
   useEffect(() => {
     const handleHashChange = () => setView(getCurrentView())
@@ -606,10 +625,19 @@ export function App() {
             <Info size={17} aria-hidden="true" />
           </a>
         </nav>
+        <button
+          type="button"
+          className="icon-button theme-toggle"
+          onClick={() => setTheme((current) => current === 'light' ? 'dark' : 'light')}
+          aria-label={theme === 'light' ? 'Switch to dark theme' : 'Switch to light theme'}
+          title={theme === 'light' ? 'Switch to dark theme' : 'Switch to light theme'}
+        >
+          {theme === 'light' ? <Moon size={17} aria-hidden="true" /> : <Sun size={17} aria-hidden="true" />}
+        </button>
         <div className="workspace-metrics" aria-label="Current score summary">
           <span title="StaffScript mode">
             <Music2 size={15} aria-hidden="true" />
-            {state.mode === 'notes' ? 'Notes' : 'Chords'}
+            StaffScript
           </span>
           <span title="Measure count">
             <Ruler size={15} aria-hidden="true" />

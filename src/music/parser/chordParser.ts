@@ -4,7 +4,7 @@ import { parseChordSymbol, resolveChordDurations } from '../theory/chords'
 import { parseDirectionToken } from './notation'
 import { createParseError, tokenize } from './shared'
 
-const CHORD_TOKEN_PATTERN = /\||,|\[[^\]]+\]|[<>]|[^\s|,]+/g
+const CHORD_TOKEN_PATTERN = /[|;,]|\[[^\]]+\]|[<>]|[^\s|;,]+/g
 
 type ChordMeasureItem =
   | {
@@ -121,7 +121,7 @@ export function parseChordInput(input: string, options: ChordParserOptions = {})
       continue
     }
 
-    if (token.value === '|') {
+    if (token.value === '|' || token.value === ';') {
       pushMeasure()
       continue
     }

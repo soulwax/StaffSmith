@@ -1,4 +1,4 @@
-import { isRhythmicEvent, type ChordEvent, type NoteEvent, type Score, type ScoreEvent } from '../model/types'
+import { isRhythmicEvent, type ChordEvent, type HarmonyEvent, type NoteEvent, type Score, type ScoreEvent } from '../model/types'
 
 export type ScoreInsights = {
   measureCount: number
@@ -60,11 +60,11 @@ function isNoteEvent(event: ScoreEvent): event is NoteEvent {
   return event.kind === 'note'
 }
 
-function isChordEvent(event: ScoreEvent): event is ChordEvent {
-  return event.kind === 'chord'
+function isChordEvent(event: ScoreEvent): event is ChordEvent | HarmonyEvent {
+  return event.kind === 'chord' || event.kind === 'harmony'
 }
 
-function getPitchRange(events: Array<NoteEvent | ChordEvent>) {
+function getPitchRange(events: Array<NoteEvent | ChordEvent | HarmonyEvent>) {
   if (events.length === 0) {
     return 'No pitches'
   }

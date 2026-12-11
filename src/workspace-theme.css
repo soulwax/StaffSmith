@@ -107,3 +107,72 @@ button, input, select, textarea { font-family: inherit; }
   .examples { display: flex; }
   .example-chip { width: auto; max-width: 11rem; min-height: 30px; }
 }
+
+/* Keep the controls compact so the score and source have room to work. */
+@media screen {
+  .workspace-header { min-height: 46px; padding: 5px 10px; gap: 10px; }
+  .brand-lockup { gap: 7px; }
+  .brand-mark { width: 30px; height: 30px; flex-basis: 30px; }
+  .brand-lockup h1 { font-size: .96rem; }
+  .header-project-console { grid-template-columns: minmax(120px, 220px) auto; gap: 4px; }
+  .header-project-actions, .workspace-nav, .workspace-metrics { gap: 2px; }
+  .project-title-input { min-height: 30px; padding: 4px 8px; font-size: .83rem; }
+  .workspace-nav a, .icon-button, .inspector-toggle { width: 30px; min-height: 30px; }
+  .workspace-metrics span { min-height: 28px; padding: 3px 6px; font-size: .73rem; }
+  .inspector-sidebar { top: 52px; }
+  .composer-card > .section-card__header, .score-preview-card > .section-card__header { padding: 7px 10px 0; }
+  .composer-card > .section-card__header h2, .score-preview-card > .section-card__header h2 { font-size: .8rem; }
+  .composer-card > .section-card__content, .score-preview-card > .section-card__content { padding: 5px 10px 8px; }
+  .composer-card .section-card__content { gap: 5px; }
+  .editor-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+  .editor-toolbar .mode-toggle { flex: 0 0 auto; width: auto; max-width: none; padding: 2px; }
+  .mode-toggle__button { min-height: 25px; padding: 3px 9px; }
+  .examples-select, .builder-toggle { min-height: 29px; padding: 3px 8px; border: 1px solid #d6dfe6; border-radius: 5px; background: #fff; color: #405668; font-size: .78rem; font-weight: 600; }
+  .examples-select { max-width: 10rem; }
+  .builder-toggle { cursor: pointer; }
+  .builder-toggle[aria-expanded="true"] { background: #e8f0f7; border-color: #b7c8d6; color: #274f73; }
+  .editor-builder[hidden] { display: none; }
+  .editor-builder { flex: 0 0 auto; min-height: 0; max-height: min(24dvh, 18rem); padding: 4px; }
+  .builder-group { padding: 3px; gap: 2px; }
+  .completion-help { font-size: .67rem; }
+  .editor-actions { gap: 5px; }
+  .render-button { min-height: 27px; padding: 4px 9px; }
+  .preview-toolbar { gap: 3px 5px; margin-bottom: 4px; }
+  .preview-toolbar__controls, .preview-toolbar__actions { gap: 3px; }
+  .preview-preset-control, .preview-select-control, .preview-toggle-control { min-height: 27px; padding: 2px 4px; gap: 4px; }
+  .preview-segmented-control { padding: 1px; gap: 1px; }
+  .preview-segmented-control button { padding: 2px 5px; }
+  .preview-toolbar button { min-height: 26px; }
+  .preview-surface { padding: 6px; }
+  .page-controls { gap: 4px; margin-top: 4px; }
+  .page-controls button { width: 28px; min-height: 27px; }
+  .page-controls span { font-size: .76rem; }
+  .advanced-layout-panel { gap: 4px; padding: 5px; margin-bottom: 4px; }
+}
+@media screen and (max-width: 1100px) {
+  .workspace-header { padding: 6px 10px; gap: 5px 8px; }
+  .header-project-console { flex-basis: 340px; }
+}
+@media screen and (max-width: 700px) {
+  .header-project-console { flex-basis: 100%; grid-template-columns: minmax(0, 1fr) auto; }
+  .workspace-metrics { gap: 2px; }
+  .preview-toolbar { grid-template-columns: 1fr; }
+  .preview-toolbar__controls, .preview-toolbar__actions { display: flex; flex-wrap: wrap; }
+  .preview-preset-control, .preview-select-control, .preview-toggle-control, .preview-toolbar__actions button, .preview-utility-button { width: auto; }
+  .preview-preset-control { max-width: 100%; flex-wrap: wrap; }
+  .preview-segmented-control { display: flex; flex-wrap: wrap; width: auto; }
+  .editor-actions { flex-direction: row; align-items: center; }
+  .render-button { width: auto; }
+  .helper-text { flex: 1 1 180px; }
+}
+@media screen and (max-width: 420px) {
+  .header-project-console { grid-template-columns: 1fr; }
+}
+@media screen {
+  .workbench-column { scrollbar-gutter: auto; }
+  .advanced-layout-disclosure { grid-row: 2; min-width: 0; margin-bottom: 4px; }
+  .advanced-layout-disclosure summary { width: fit-content; padding: 3px 6px; border: 1px solid #d6dfe6; border-radius: 5px; color: #405668; cursor: pointer; font-size: .75rem; font-weight: 600; }
+  .advanced-layout-disclosure[open] summary { margin-bottom: 4px; background: #e8f0f7; }
+  .advanced-layout-panel { margin-bottom: 0; }
+}
+@media print { .advanced-layout-disclosure { display: none !important; } }

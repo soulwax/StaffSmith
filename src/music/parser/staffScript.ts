@@ -1,5 +1,5 @@
 import type { DurationSymbol, InputMode, ParseError, Score } from '../model/types'
-import { isDurationSymbol } from '../theory/duration'
+import { parseDuration } from '../theory/duration'
 import { parseClef, parseKeySignature, parseTimeSignature } from '../theory/signatures'
 import { createParseError } from './shared'
 
@@ -161,11 +161,12 @@ export function prepareStaffScript(input: string): StaffScriptDirectives {
     }
 
     if (key === 'dur') {
-      if (isDurationSymbol(value)) {
-        defaultDuration = value
-        metadata.defaultDuration = value
+      const duration = parseDuration(value)
+      if (duration) {
+        defaultDuration = duration
+        metadata.defaultDuration = duration
       } else {
-        errors.push(createParseError(input, lineStart, '@dur must be one of w, h, q, 8, 16, or 32.', trimmed))
+        errors.push(createParseError(input, lineStart, '@dur must be w, h, q, 8, 16, 32, or a duration name such as quarter.', trimmed))
       }
       continue
     }
@@ -193,7 +194,7 @@ export function prepareStaffScript(input: string): StaffScriptDirectives {
 function isLikelyMotifValue(value: string) {
   return /^\s*\(/.test(value)
     || /\buse\s+[A-Za-z][\w-]*\b/.test(value)
-    || /[|,]/.test(value)
+    || /[|;,]/.test(value)
     || /\b[A-Ga-g](?:#|b)?\d+\b/.test(value)
     || /\b(?:pause|rest|R)\b/i.test(value)
 }

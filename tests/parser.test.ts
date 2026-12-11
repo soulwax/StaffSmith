@@ -220,3 +220,66 @@ describe('StaffSmith parser', () => {
     expect(result.value.measures).toHaveLength(12)
   })
 })
+
+describe('unified harmony', () => {
+  it('places chord changes among notes without consuming measure duration', () => {
+    const result = parseScoreInput('notes', ':Cmaj7 C4 q E4 q :G7 G4 h | :F#dim R w')
+    expect(result.ok).toBe(true)
+    expect(result.value.measures[0]?.events.map((event) => event.kind)).toEqual(['harmony', 'note', 'note', 'harmony', 'note'])
+    expect(result.value.measures[0]?.events[3]).toMatchObject({ kind: 'harmony', symbol: 'G7' })
+    expect(result.value.measures[1]?.events[0]).toMatchObject({ kind: 'harmony', symbol: 'F#dim' })
+    expect(result.warnings).toEqual([])
+  })
+
+  it('distinguishes a dominant chord from a note in octave seven', () => {
+    const result = parseScoreInput('notes', ':C7 C7 w')
+    expect(result.ok).toBe(true)
+    expect(result.value.measures[0]?.events.map((event) => event.kind)).toEqual(['harmony', 'note'])
+  })
+
+  it('preserves legacy chord-only scores and accepts mixed notation in legacy documents', () => {
+    expect(parseScoreInput('chords', 'Cmaj7 | G7 | C6').value.measures[2]?.events[0]).toMatchObject({ kind: 'chord', symbol: 'C6' })
+    expect(parseScoreInput('chords', '@mode=chords\n:Cmaj7 C4 w').value.measures[0]?.events.map((event) => event.kind)).toEqual(['harmony', 'note'])
+  })
+
+  it('reports invalid marked chords', () => {
+    const result = parseScoreInput('notes', ':Cnotachord C4 w')
+    expect(result.ok).toBe(false)
+    expect(result.errors[0]?.message).toContain('Unsupported chord')
+  })
+})
+
+describe('readable StaffScript syntax', () => {
+  it('accepts semicolons without whitespace and preserves legacy bar lines', () => {
+    const result = parseScoreInput('notes', ':Cmaj7 C4 w;:G7 G4 w|:F F4 whole')
+    expect(result.ok).toBe(true)
+    expect(result.value.measures).toHaveLength(3)
+    expect(result.value.measures.map((measure) => measure.events[0])).toMatchObject([
+      { kind: 'harmony', symbol: 'Cmaj7' }, { kind: 'harmony', symbol: 'G7' }, { kind: 'harmony', symbol: 'F' },
+    ])
+  })
+
+  it('supports named durations and default duration across notes and rests', () => {
+    const result = parseScoreInput('notes', '@dur=quarter\nC4 D4 E4 half; R whole; C4 eighth D4 eighth E4 quarter F4 half')
+    expect(result.ok).toBe(true)
+    expect(result.value.metadata.defaultDuration).toBe('q')
+    expect(result.value.measures[0]?.events.filter(isRhythmicEvent).map((event) => event.duration)).toEqual(['q', 'q', 'h'])
+    expect(result.value.measures[1]?.events[0]).toMatchObject({ kind: 'rest', duration: 'w' })
+    expect(result.value.measures[2]?.events.filter(isRhythmicEvent).map((event) => event.duration)).toEqual(['8', '8', 'q', 'h'])
+  })
+
+  it('accepts semicolons in legacy chord projects, sections, motifs and repeats', () => {
+    const legacy = parseScoreInput('chords', 'Cmaj7;G7')
+    expect(legacy.ok).toBe(true)
+    expect(legacy.value.measures).toHaveLength(2)
+    const structured = parseScoreInput('notes', '@motif phrase = C4 w; D4 w\nrepeat 2 { use phrase }')
+    expect(structured.ok).toBe(true)
+    expect(structured.value.measures).toHaveLength(4)
+  })
+
+  it('keeps semicolons within expression text intact', () => {
+    const result = parseScoreInput('notes', '[soft; airy] C4 whole')
+    expect(result.ok).toBe(true)
+    expect(result.value.measures[0]?.events[0]).toMatchObject({ text: 'soft; airy' })
+  })
+})

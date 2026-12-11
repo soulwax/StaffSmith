@@ -902,6 +902,8 @@ export function ScorePreview({
         </div>
       </div>
       {showAdvancedControls ? (
+        <details className="advanced-layout-disclosure">
+        <summary>Advanced settings</summary>
         <div className="advanced-layout-panel" aria-label="Advanced layout settings">
           <div className="advanced-layout-panel__group advanced-layout-panel__group--paper">
             <span className="advanced-layout-label">Paper</span>
@@ -1060,6 +1062,7 @@ export function ScorePreview({
             ) : null}
           </div>
         </div>
+        </details>
       ) : null}
       {renderError && renderError.musicXml === musicXml ? (
         <p className="preview-error">Renderer error: {renderError.message}</p>

@@ -1,12 +1,13 @@
-import { Minus, Music2, Play, Plus, SquareStack } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { Minus, Play, Plus } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { KeyboardEvent } from 'react'
 import { SectionCard } from '../../components/SectionCard'
 import type { DurationSymbol, InputMode, ParseError } from '../../music/model/types'
-import { DURATION_UNITS, FULL_MEASURE_UNITS, getMeasureCapacityUnits, isDurationSymbol } from '../../music/theory/duration'
+import { DURATION_UNITS, FULL_MEASURE_UNITS, getMeasureCapacityUnits, parseDuration } from '../../music/theory/duration'
 import { parseTimeSignature } from '../../music/theory/signatures'
 import type { ExamplePreset } from './examples'
 import { getCompletions, type Completion } from './completions'
+import { highlightNotation } from './highlighting'
 import './EditorPanel.css'
 
 type EditorPanelProps = {
@@ -57,12 +58,12 @@ const CHORD_QUALITIES = [
   { label: 'sus4', value: 'sus4' },
 ] as const
 const CHORD_PROGRESSIONS = [
-  { label: 'ii V I', value: 'Dm7 | G7 | Cmaj7' },
-  { label: 'I vi ii V', value: 'Cmaj7 | Am7 | Dm7 | G7' },
-  { label: '12-bar start', value: 'C7 | F7 | C7 | C7' },
-  { label: 'minor i VI VII', value: 'Am | F | G | Am' },
+  { label: 'ii V I', value: 'Dm7 ; G7 ; Cmaj7' },
+  { label: 'I vi ii V', value: 'Cmaj7 ; Am7 ; Dm7 ; G7' },
+  { label: '12-bar start', value: 'C7 ; F7 ; C7 ; C7' },
+  { label: 'minor i VI VII', value: 'Am ; F ; G ; Am' },
 ] as const
-const RHYTHM_TOKEN_PATTERN = /,|\(|\)|[A-Ga-g](?:#|b)?\d+|[Rr](?:est)?|pause|w|h|q|8|16|32|\S+/gi
+const RHYTHM_TOKEN_PATTERN = /:[^\s|;,()]+|\[[^\]]+\]|[|;,()]|[A-Ga-g](?:#|b)?\d+|[^\s|;,()]+/g
 const TEMPO_RE = /^@tempo=(\d+).*$/im
 const TIME_RE = /^@time=(.+)$/im
 
@@ -95,43 +96,34 @@ function joinToken(input: string, token: string, mode: InputMode) {
     return trimmedToken
   }
 
-  if (trimmedToken.startsWith('|')) {
+  if (/^[|;]/.test(trimmedToken)) {
     return `${trimmedInput} ${trimmedToken}`
   }
 
-  const separator = mode === 'notes' && !trimmedInput.endsWith('|') && !trimmedInput.endsWith(',')
+  const separator = mode === 'notes' && !/[|;,]$/.test(trimmedInput)
     ? ', '
     : ' '
 
   return `${trimmedInput}${separator}${trimmedToken}`.trimStart()
 }
 
-function isDurationToken(value: string): value is DurationSymbol {
-  return isDurationSymbol(value)
-}
-
 function getCurrentMeasureUnits(input: string) {
-  const currentMeasure = input.split('|').at(-1) ?? ''
-  const tokens = currentMeasure.match(RHYTHM_TOKEN_PATTERN) ?? []
+  const tokens = input.match(RHYTHM_TOKEN_PATTERN) ?? []
+  const lastBar = tokens.findLastIndex((token) => token === '|' || token === ';')
+  const measureTokens = tokens.slice(lastBar + 1)
+  const defaultMatch = input.match(/^\s*@dur\s*=\s*(\w+)\s*$/im)
+  const defaultDuration = parseDuration(defaultMatch?.[1] ?? '') ?? 'q'
   let units = 0
 
-  for (let index = 0; index < tokens.length; index += 1) {
-    const token = tokens[index] ?? ''
+  for (let index = 0; index < measureTokens.length; index += 1) {
+    const token = measureTokens[index] ?? ''
     const isPitch = /^[A-Ga-g](?:#|b)?\d+$/.test(token)
     const isRest = /^r(?:est)?$/i.test(token) || /^pause$/i.test(token)
-    if (!isPitch && !isRest) {
-      continue
-    }
-
-    const maybeDuration = tokens[index + 1]
-    if (maybeDuration && isDurationToken(maybeDuration)) {
-      units += DURATION_UNITS[maybeDuration]
-      index += 1
-    } else {
-      units += DURATION_UNITS.q
-    }
+    if (!isPitch && !isRest) continue
+    const duration = parseDuration(measureTokens[index + 1] ?? '')
+    units += DURATION_UNITS[duration ?? defaultDuration]
+    if (duration) index += 1
   }
-
   return units
 }
 
@@ -157,14 +149,14 @@ function makeSmartRhythmToken(input: string, token: string, duration: DurationSy
   const nextUnits = needsLeadingBar ? tokenUnits : currentUnits + tokenUnits
   const needsClosingBar = !hasTrailingSource && nextUnits === measureCapacityUnits
 
-  return `${needsLeadingBar ? '| ' : ''}${token}${needsClosingBar ? ' |' : ''}`
+  return `${needsLeadingBar ? '; ' : ''}${token}${needsClosingBar ? ' ;' : ''}`
 }
 
 function makeMeasureFillToken(input: string) {
   const currentUnits = getCurrentMeasureUnits(input)
   const measureCapacityUnits = getActiveMeasureCapacityUnits(input)
   if (currentUnits <= 0 || currentUnits >= measureCapacityUnits) {
-    return '|'
+    return ';'
   }
 
   let remainingUnits = measureCapacityUnits - currentUnits
@@ -178,7 +170,7 @@ function makeMeasureFillToken(input: string) {
     }
   }
 
-  return `${rests.join(', ')} |`
+  return `${rests.join(', ')} ;`
 }
 
 export function EditorPanel({
@@ -191,6 +183,33 @@ export function EditorPanel({
   onSelectExample,
 }: EditorPanelProps) {
   const textareaRef = useRef<HTMLTextAreaElement | null>(null)
+  const highlightRef = useRef<HTMLPreElement | null>(null)
+  const highlights = useMemo(() => highlightNotation(input), [input])
+  const highlightedSource = []
+  let previousEnd = 0
+  for (const token of highlights) {
+    highlightedSource.push(input.slice(previousEnd, token.start))
+    highlightedSource.push(<span key={token.start} className={token.className}>{input.slice(token.start, token.end)}</span>)
+    previousEnd = token.end
+  }
+  highlightedSource.push(input.slice(previousEnd))
+
+  useEffect(() => {
+    const textarea = textareaRef.current
+    const highlight = highlightRef.current
+    if (!textarea || !highlight) return
+    const syncSize = () => {
+      highlight.style.width = `${textarea.clientWidth}px`
+      highlight.style.height = `${textarea.clientHeight}px`
+      highlight.scrollTop = textarea.scrollTop
+      highlight.scrollLeft = textarea.scrollLeft
+    }
+    syncSize()
+    const observer = new ResizeObserver(syncSize)
+    observer.observe(textarea)
+    return () => observer.disconnect()
+  }, [])
+  const [builderOpen, setBuilderOpen] = useState(false)
   const [duration, setDuration] = useState<DurationSymbol>('q')
   const [octave, setOctave] = useState(4)
   const [accidental, setAccidental] = useState<(typeof ACCIDENTALS)[number]['value']>('')
@@ -289,7 +308,7 @@ export function EditorPanel({
     const selectionEnd = textarea.selectionEnd
     const before = input.slice(0, selectionStart)
     const after = input.slice(selectionEnd)
-    const needsLeadingBreak = before.trim().length > 0 && !/[\s|{]\s*$/.test(before) && snippet.includes('\n')
+    const needsLeadingBreak = before.trim().length > 0 && !/[\s|;{]\s*$/.test(before) && snippet.includes('\n')
     const needsTrailingBreak = after.trim().length > 0 && snippet.includes('\n') && !/^\s/.test(after)
     const insertion = `${needsLeadingBreak ? '\n' : ''}${snippet}${needsTrailingBreak ? '\n' : ''}`
     const nextInput = `${before}${insertion}${after}`
@@ -311,31 +330,26 @@ export function EditorPanel({
     onSelectExample(exampleId)
   }
 
-  const handleModeChange = (nextMode: InputMode) => {
-    setCompletionState(null)
-    onDraftChange(nextMode, input)
-  }
-
   const handleInputChange = (nextInput: string) => {
     onDraftChange(mode, nextInput)
   }
 
   const insertNote = (step: (typeof NOTE_STEPS)[number]) => {
-    insertToken(`${step}${accidental}${octave} ${duration}`, 'notes', { duration })
+    insertToken(`${step}${accidental}${octave} ${duration}`, mode, { duration })
   }
 
   const insertRest = () => {
-    insertToken(`R ${duration}`, 'notes', { duration })
+    insertToken(`R ${duration}`, mode, { duration })
   }
 
   const insertMeasureFill = () => {
     const textarea = textareaRef.current
     const source = textarea ? input.slice(0, textarea.selectionStart) : input
-    insertToken(makeMeasureFillToken(source), 'notes')
+    insertToken(makeMeasureFillToken(source), mode)
   }
 
   const insertChord = () => {
-    insertToken(`${chordRoot}${chordQuality}`, 'chords')
+    insertToken(`:${chordRoot}${chordQuality}`, mode)
   }
 
   const changeOctave = (step: number) => {
@@ -352,41 +366,34 @@ export function EditorPanel({
 
   return (
     <SectionCard title="StaffScript Composer" className="composer-card">
-      <div className="mode-toggle" role="tablist" aria-label="Input mode">
-        {(['notes', 'chords'] as const).map((entry) => (
-          <button
-            key={entry}
-            type="button"
-            className={entry === mode ? 'mode-toggle__button is-active' : 'mode-toggle__button'}
-            onClick={() => handleModeChange(entry)}
-          >
-            {entry === 'notes' ? <Music2 size={15} aria-hidden="true" /> : <SquareStack size={15} aria-hidden="true" />}
-            {entry === 'notes' ? 'Notes' : 'Chords'}
-          </button>
-        ))}
+      <div className="editor-toolbar">
+      <select
+        className="examples-select"
+        aria-label="Load example"
+        value=""
+        onChange={(event) => { if (event.target.value) handleSelectExample(event.target.value) }}
+      >
+        <option value="">Examples</option>
+        {examples.map((example) => <option key={example.id} value={example.id}>{example.label}</option>)}
+      </select>
+      <button
+        type="button"
+        className="builder-toggle"
+        onClick={() => setBuilderOpen((open) => !open)}
+        aria-expanded={builderOpen}
+        aria-controls="notation-builder"
+      >
+        {builderOpen ? 'Hide tools' : 'Notation tools'}
+      </button>
       </div>
 
-      <div className="examples">
-        {examples.map((example) => (
-          <button
-            key={example.id}
-            type="button"
-            className="example-chip"
-            onClick={() => handleSelectExample(example.id)}
-            title={example.description}
-          >
-            {example.label}
-          </button>
-        ))}
-      </div>
-
-      <div className="editor-builder" aria-label="Notation builder">
+      <div id="notation-builder" className="editor-builder" aria-label="Notation builder" hidden={!builderOpen}>
         <div className="builder-row">
           <div className="builder-group builder-group--staffscript">
             <span className="builder-label">StaffScript</span>
             <div className="staffscript-snippet-strip">
               {STAFFSCRIPT_SNIPPETS.map((snippet) => (
-                <button key={snippet.label} type="button" onClick={() => insertSnippet(snippet.value, 'notes')}>
+                <button key={snippet.label} type="button" onClick={() => insertSnippet(snippet.value)}>
                   {snippet.label}
                 </button>
               ))}
@@ -394,8 +401,7 @@ export function EditorPanel({
           </div>
         </div>
 
-        {mode === 'notes' ? (
-          <>
+        <>
             <div className="builder-row builder-row--note-console">
               <div className="builder-group builder-group--duration">
                 <span className="builder-label">Duration</span>
@@ -446,7 +452,7 @@ export function EditorPanel({
                 <span className="builder-label">Measure</span>
                 <button type="button" onClick={insertRest}>Pause</button>
                 <button type="button" onClick={insertMeasureFill}>Fill {activeMeasureLabel}</button>
-                <button type="button" onClick={() => insertToken('|')}>Bar</button>
+                <button type="button" onClick={() => insertToken(';')}>Bar</button>
               </div>
             </div>
 
@@ -455,7 +461,7 @@ export function EditorPanel({
                 <span className="builder-label">Pitch</span>
                 <div className="pitch-grid" role="group" aria-label="Insert note">
                   {NOTE_STEPS.map((step) => (
-                    <button key={step} type="button" onClick={() => insertNote(step)}>
+                    <button key={step} type="button" className={`pitch-button pitch-button--${step.toLowerCase()}`} onClick={() => insertNote(step)}>
                       {step}{accidental}{octave}
                     </button>
                   ))}
@@ -463,7 +469,6 @@ export function EditorPanel({
               </div>
             </div>
           </>
-        ) : (
           <>
             <div className="builder-row builder-row--chord-console">
               <div className="builder-group builder-group--roots">
@@ -503,7 +508,7 @@ export function EditorPanel({
               <div className="builder-group builder-group--tools">
                 <span className="builder-label">Chord</span>
                 <button type="button" onClick={insertChord}>{chordRoot}{chordQuality}</button>
-                <button type="button" onClick={() => insertToken('|')}>Bar</button>
+                <button type="button" onClick={() => insertToken(';')}>Bar</button>
               </div>
             </div>
 
@@ -512,7 +517,7 @@ export function EditorPanel({
                 <span className="builder-label">Progression</span>
                 <div className="progression-strip">
                   {CHORD_PROGRESSIONS.map((progression) => (
-                    <button key={progression.label} type="button" onClick={() => insertToken(progression.value, 'chords')}>
+                    <button key={progression.label} type="button" onClick={() => insertToken(progression.value.replace(/(^|[\s|;])([A-G][^\s|;]*)/g, '$1:$2'), mode)}>
                       {progression.label}
                     </button>
                   ))}
@@ -520,7 +525,6 @@ export function EditorPanel({
               </div>
             </div>
           </>
-        )}
 
         <div className="builder-row builder-row--expression-console">
           <div className="builder-group">
@@ -569,6 +573,7 @@ export function EditorPanel({
         StaffScript source
       </label>
       <div className="editor-input-area">
+      <pre className="editor-highlight" ref={highlightRef} aria-hidden="true">{highlightedSource}{input.endsWith('\n') ? '\n' : ''}</pre>
       <textarea
         ref={textareaRef}
         id="staffsmith-input"
@@ -579,6 +584,12 @@ export function EditorPanel({
           handleInputChange(event.target.value)
           updateCompletions(event.target.value, event.target.selectionStart, event.target.selectionEnd)
         }}
+        onScroll={(event) => {
+          if (highlightRef.current) {
+            highlightRef.current.scrollTop = event.currentTarget.scrollTop
+            highlightRef.current.scrollLeft = event.currentTarget.scrollLeft
+          }
+        }}
         onKeyDown={handleCompletionKey}
         onClick={(event) => updateCompletions(input, event.currentTarget.selectionStart, event.currentTarget.selectionEnd)}
         onBlur={() => setCompletionState(null)}
@@ -586,11 +597,7 @@ export function EditorPanel({
         aria-controls={completionState ? 'staffscript-completions' : undefined}
         aria-activedescendant={completionState ? `staffscript-completion-${completionState.selected}` : undefined}
         aria-describedby="staffscript-completion-help"
-        placeholder={
-          mode === 'notes'
-            ? '@dur=q\nC4, D4, E4 h'
-            : '@mode=chords\nCmaj7 | Am7 | Dm7 G7 | Cmaj7'
-        }
+        placeholder={'@dur=q\n:Cmaj7 C4, E4, G4 h'}
       />
 
       {completionState ? (
@@ -615,6 +622,16 @@ export function EditorPanel({
         </div>
       ) : null}
       </div>
+      <div className="notation-legend" aria-label="Notation colors: notes by letter; chords by quality">
+        <span>Notes</span>
+        {NOTE_STEPS.map((step) => <span key={step} className={`notation-note notation-note--${step.toLowerCase()}`}>{step}</span>)}
+        <span className="notation-legend__separator" aria-hidden="true">·</span>
+        <span>Chords</span>
+        <span className="notation-chord notation-chord--gold">major</span>
+        <span className="notation-chord notation-chord--silver">minor</span>
+        <span className="notation-chord notation-chord--copper">dominant</span>
+        <span className="notation-chord notation-chord--steel">other</span>
+      </div>
       <p id="staffscript-completion-help" className="completion-help">Suggestions appear as you type. Press Ctrl+Space to browse.</p>
 
       <div className="editor-actions">
@@ -623,9 +640,7 @@ export function EditorPanel({
           Render
         </button>
         <p className={errors.length > 0 ? 'helper-text helper-text--error' : 'helper-text'}>
-          {mode === 'notes'
-            ? 'StaffScript: notes, rests, sections, motifs, repeats, @dur, @time'
-            : 'StaffScript chords: C, Cm, Cmaj7, Cadd9, F#dim, Bbmaj7'}
+          Notes, rests and chords: :Cmaj7 C4 q, E4 q, G4 h
         </p>
       </div>
     </SectionCard>

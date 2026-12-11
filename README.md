@@ -65,7 +65,7 @@ src/
 
 Data flow:
 
-1. UI collects raw text plus a mode toggle.
+1. UI collects StaffScript with notes and chord symbols in the same editor.
 2. A pure parser converts input into a normalized `Score`.
 3. The MusicXML generator turns `Score` into canonical MusicXML.
 4. OpenSheetMusicDisplay renders the MusicXML in the preview pane.
@@ -98,7 +98,7 @@ Quick example:
 @motif fall = > G5, F5, E5, D5
 
 section intro {
-  mp [intro] use intro | use fall, R q
+  mp [intro] use intro ; use fall, R q
 }
 
 repeat 2 {
@@ -106,20 +106,20 @@ repeat 2 {
 }
 ```
 
-### Notes mode
+### Notes and rests
 
 Accepted syntax:
 
-- `@dur=q D5, F5, A5 h`
+- `@dur=q` followed by `D5, F5, A5 h`
 - `C4 q, D4 q, E4 h`
-- `C4 E4 G4 | F4 A4 C5`
-- `C4 h, R h | R w | D4 w`
+- `C4 E4 G4 ; F4 A4 C5`
+- `C4 h, R h ; R w ; D4 w`
 - `( C4 8, D4 8, E4 q ) pause q, G4 32, A4 32, B4 16, C5 8`
 - `pp [flutter] F#5 32, G5 32, A5 16, pause 8, ( Bb5 8, C6 8 )`
 - `mf [dolce] C4 q, E4 q, G4 h`
-- `p C4 E4 G4 | < F4 A4 C5 | > G4 h`
-- bar separators with `|`
-- durations: `w`, `h`, `q`, `8`, `16`, `32`
+- `p C4 E4 G4 ; < F4 A4 C5 ; > G4 h`
+- bar separators with `;` (`|` remains supported)
+- durations: `w`, `h`, `q`, `8`, `16`, `32`, or `whole`, `half`, `quarter`, `eighth`, `sixteenth`, `thirtysecond`
 - rests/pauses: `R`, `rest`, or `pause`, with optional duration such as `R w`, `rest q`, or `pause 8`
 - smooth slurs/bows: spaced parentheses around notes, for example `( C4 q, D4 q )`
 - the Composer board inserts barlines automatically when a note/rest would overflow the active time signature or complete a measure
@@ -143,48 +143,28 @@ Rules:
 - Long generated note pieces are supported as multi-section notation with bracketed labels such as `[intro]`, `[theme]`, `[freestyle]`, `[return]`, `[finale]`, and `[coda]`.
 - For professional readability, longer fast passages should be shaped into phrase groups with breath pauses and clean beat grouping rather than uninterrupted walls of short notes.
 
-### Chords mode
+### Chord symbols
 
-Accepted syntax:
+Prefix a chord with `:` to place it at the current position above the following note or rest:
 
-- `@mode=chords`
-- `C`
-- `Cm`
-- `Cmaj7`
-- `Cmin7`
-- `C7`
-- `Cm7`
-- `Am7`
-- `D7`
-- `F#dim`
-- `Bbmaj7`
-- `Caug`
-- `Csus`
-- `Csus2`
-- `Csus4`
-- `Cadd9`
-- `Cmaj7 | Am7 | Dm7 G7 | Cmaj7`
-- `mf Cmaj7 | < Am7 | Dm7 G7 | p Cmaj7`
-- dynamics, expression text, and volume changes work in chord mode too
+```staff
+:Cmaj7 C4 q, E4 q, G4 h ; :Dm7 D4 h, :G7 G4 h ; :Cmaj7 C5 w
+```
 
-Rules:
-
-- Up to four chord symbols per measure are supported in the MVP.
-- Chord durations are distributed per measure using simple lead-sheet timing.
-- The Composer board includes root, quality, and progression buttons for common lead-sheet entry.
+A chord symbol does not consume time. For a chord-only bar, add a rest such as `:F#dim R w`. The prefix distinguishes a chord like `:C7` from the note `C7`. The notation tools can insert chords alongside notes. Existing chord-only projects retain their original timed-chord behavior. To add melody to one, prefix its chords with `:` and add notes or rests for timing.
 
 ## Working Examples
 
 - `C4 q, E4 q, G4 h`
-- `@dur=q D5, F5, A5 h`
+- `@dur=q` followed by `D5, F5, A5 h`
 - `section intro { D5 q, F5 q, A5 h }`
-- `@motif intro = ( D5 q, F5 q, A5 h ) use intro`
+- `@motif intro = ( D5 q, F5 q, A5 h )` followed by `use intro`
 - `repeat 2 { D5 q, F5 q, A5 h }`
 - `( C4 8, D4 8, E4 q ) pause q, G4 32, A4 32, B4 16, C5 8`
 - `mf [dolce] C4 q, E4 q, G4 h`
-- `p C4 E4 G4 | < F4 A4 C5 | > G4 h`
-- `mf Cmaj7 | < Am7 | Dm7 G7 | p Cmaj7`
-- `Bbmaj7 | Gm7 | C7 | F#dim`
+- `p C4 E4 G4 ; < F4 A4 C5 ; > G4 h`
+- `mf :Cmaj7 C4 w ; < :Am7 A4 w`
+- `:Bbmaj7 R w ; :Gm7 R w`
 
 ## Metadata
 
@@ -198,7 +178,7 @@ StaffScript metadata directives include:
 - `@tempo=120`
 - `@time=5/4`
 - `@key=Dm`
-- `@mode=notes` or `@mode=chords`
+- `@mode=notes` or `@mode=chords` (legacy compatibility)
 - `@dur=q`
 
 The notation trinity is optional: omitted `@clef`, `@key`, and `@time` render as treble/violin clef, no key signature, and 4/4. `@clef` accepts treble/violin, bass, alto, and tenor. `@key` accepts all conventional key signatures by name or direct fifth counts from `-7` to `7`. `@time` accepts numeric meters such as `4/4`, `6/8`, `7/8`, and `12/8`, plus `common` and `cut`.
@@ -209,11 +189,11 @@ Unknown metadata keys are preserved where reasonable and do not crash parsing.
 
 StaffSmith reports:
 
-- unexpected tokens in the active mode
+- unexpected notation tokens
 - durations without a preceding note
 - unsupported chord symbols
 - note measures that exceed the active time signature
-- chord measures with more than four symbols
+- legacy chord measures with more than four symbols
 
 ## Short Architecture Summary
 

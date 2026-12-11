@@ -197,3 +197,17 @@ describe('MusicXML export', () => {
     expect(xml).not.toContain('<measure number="33">\n      <print new-page="yes" />')
   })
 })
+
+describe('mixed melody and harmony export', () => {
+  it('writes harmony at the correct rhythmic position without placeholder notes', () => {
+    const result = parseScoreInput('notes', ':Cmaj7 C4 h :G7 G4 h')
+    expect(result.ok).toBe(true)
+    const xml = scoreToMusicXml(result.value)
+    const measure = xml.slice(xml.indexOf('<measure number="1">'))
+    expect(measure.match(/<harmony>/g)).toHaveLength(2)
+    expect(measure.match(/<note>/g)).toHaveLength(2)
+    expect(measure.indexOf('<root-step>C</root-step>')).toBeLessThan(measure.indexOf('<step>C</step>'))
+    expect(measure.indexOf('<root-step>G</root-step>')).toBeGreaterThan(measure.indexOf('<step>C</step>'))
+    expect(measure.indexOf('<root-step>G</root-step>')).toBeLessThan(measure.indexOf('<step>G</step>'))
+  })
+})

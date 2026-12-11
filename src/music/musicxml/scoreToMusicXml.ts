@@ -2,6 +2,7 @@ import { escapeXml } from '../../lib/text'
 import {
   isRhythmicEvent,
   type ChordEvent,
+  type HarmonyEvent,
   type DirectionEvent,
   type Measure,
   type NoteEvent,
@@ -501,6 +502,10 @@ function renderEvent(event: ScoreEvent, beams: Map<string, BeamMark>): string {
     return renderChordEvent(event)
   }
 
+  if (event.kind === 'harmony') {
+    return renderHarmony(event)
+  }
+
   return renderDirectionEvent(event)
 }
 
@@ -558,14 +563,18 @@ function renderRestEvent(event: RestEvent): string {
       </note>`
 }
 
-function renderChordEvent(event: ChordEvent): string {
-  const stem = event.duration === 'w' ? '' : `\n        <stem>${stemDirection(event.helperPitch.octave)}</stem>`
+function renderHarmony(event: ChordEvent | HarmonyEvent): string {
   return `      <harmony>
         <root>
           <root-step>${event.root.step}</root-step>
 ${event.root.alter !== 0 ? `          <root-alter>${event.root.alter}</root-alter>\n` : ''}        </root>
         <kind text="${escapeXml(event.symbol)}">${event.harmonyKind}</kind>
-      </harmony>
+      </harmony>`
+}
+
+function renderChordEvent(event: ChordEvent): string {
+  const stem = event.duration === 'w' ? '' : `\n        <stem>${stemDirection(event.helperPitch.octave)}</stem>`
+  return `${renderHarmony(event)}
       <note>
         <pitch>
           <step>${event.helperPitch.step}</step>

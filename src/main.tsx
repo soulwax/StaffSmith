@@ -4,6 +4,8 @@ import { Analytics } from '@vercel/analytics/react'
 import './index.css'
 import { App } from './App'
 import './workspace-theme.css'
+import './dark-theme.css'
+import './features/editor/notation-colors.css'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

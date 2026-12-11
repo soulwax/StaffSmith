@@ -18,7 +18,7 @@ StaffScript is StaffSmith's official readable text notation language. It is desi
 @motif fall = > G5, F5, E5, D5
 
 section intro {
-  mp [intro] use intro | use fall, R q
+  mp [intro] use intro ; use fall, R q
 }
 
 repeat 2 {
@@ -39,7 +39,6 @@ Metadata directives may appear on their own lines before the music:
 @tempo=120
 @time=5/4
 @key=Dm
-@mode=notes
 @dur=q
 ```
 
@@ -53,7 +52,7 @@ The notation trinity is optional. If it is omitted, StaffSmith renders treble/vi
 
 `@time` accepts values like `4/4`, `5/4`, `6/8`, `7/8`, and `12/8`, plus `common` and `cut`.
 
-`@tempo` accepts 20-300 BPM. `@mode` accepts `notes` or `chords`. `@dur` sets the default duration for notes and rests.
+`@tempo` accepts 20-300 BPM. `@dur` sets the default duration for notes and rests. `@mode=notes` and `@mode=chords` remain supported for older projects.
 
 ## Notes, Rests, Durations
 
@@ -66,14 +65,14 @@ C4 q, F#5 8, Bb5 h
 Rests use `R`, `rest`, or `pause`:
 
 ```staff
-R w | rest q, pause h
+R w ; rest q, pause h
 ```
 
-Durations are `w`, `h`, `q`, `8`, `16`, and `32`. Omitted durations use `@dur` when present, otherwise `q`.
+Durations are `w`, `h`, `q`, `8`, `16`, and `32`. You can also write `whole`, `half`, `quarter`, `eighth`, `sixteenth`, and `thirtysecond`, including in `@dur`. Omitted durations use `@dur` when present, otherwise `q`.
 
 ## Bars and Slurs
 
-Use `|` as a bar line. Use spaced parentheses for slurs:
+Use `;` to separate bars. The older `|` separator remains supported. Use spaced parentheses for slurs:
 
 ```staff
 ( C4 8, D4 8, E4 q ) pause q, G4 h
@@ -150,18 +149,15 @@ x2 {
 
 Repeat counts must be positive integers.
 
-## Chord Mode
+## Chord symbols
 
-Chord mode supports a documented lead-sheet subset:
+Place a chord symbol at the current position with `:`. It appears above the next note or rest and does not add duration:
 
 ```staff
-@mode=chords
-C | Cm | Cmaj7 | Cmin7 | C7 | Cm7
-Cdim | Caug | Csus4 | Cadd9 | F#dim | Bbmaj7
-mf Cmaj7 | < Am7 | Dm7 G7 | p Cmaj7
+:Cmaj7 C4 q, E4 q, G4 h ; :Dm7 D4 h, :G7 G4 h ; :Cmaj7 C5 w
 ```
 
-Chord mode distributes up to four chord symbols across a measure. Dynamics, expressions, and hairpins are accepted.
+Use a rest to give a chord-only bar duration, for example `:F#dim R w`. Write `:C7` for a dominant chord; `C7` is a note in octave 7. Legacy chord-only projects and `@mode=chords` continue to use their original timed chord interpretation. To add melody to one, prefix its chords with `:` and add notes or rests to give the bars their timing.
 
 ## Grammar Sketch
 
@@ -174,19 +170,20 @@ repeat         := ("repeat" integer | "x" integer) "{" statement* "}"
 use            := "use" name
 phrase         := item (separator item)*
 item           := direction | slur | note | rest | chord
+chord          := ":" chord-symbol
 note           := pitch duration?
 rest           := ("R" | "rest" | "pause") duration?
 pitch          := [A-G] accidental? octave
-duration       := "w" | "h" | "q" | "8" | "16" | "32"
+duration       := "w" | "h" | "q" | "8" | "16" | "32" | duration-name
 direction      := dynamic | expression | hairpin | "[" text "]"
-separator      := "," | "|"
+separator      := "," | ";" | "|"
 ```
 
 ## Current Limitations
 
-- Notes mode is still monophonic.
+- Melody is monophonic; chord symbols are lead-sheet annotations.
 - Tuplets, ties, articulations as note notations, lyrics, beams by author intent, and multi-track arrangements are not implemented.
-- Chord mode is a clean subset, not a full jazz harmony parser.
+- Chord symbols support a subset of lead-sheet harmony.
 - MusicXML export prioritizes graceful rendering over perfect engraving semantics.
 - Section and motif expansion is intentionally simple and deterministic.
 

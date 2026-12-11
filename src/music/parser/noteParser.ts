@@ -8,12 +8,13 @@ import {
   type RestEvent,
   type Score,
 } from '../model/types'
-import { getMeasureCapacityUnits, isDurationSymbol, sumMeasureUnits } from '../theory/duration'
+import { getMeasureCapacityUnits, parseDuration, sumMeasureUnits } from '../theory/duration'
+import { parseChordSymbol } from '../theory/chords'
 import { parseScientificPitch } from '../theory/pitch'
 import { parseDirectionToken } from './notation'
 import { createParseError, tokenize } from './shared'
 
-const NOTE_TOKEN_PATTERN = /\||,|\(|\)|\[[^\]]+\]|[<>]|[A-Ga-g](?:#|b)?\d+|[Rr](?:est)?|pause|w|h|q|8|16|32|\S+/gi
+const NOTE_TOKEN_PATTERN = /:[^\s|;,()]+|[|;,()]|\[[^\]]+\]|[<>]|[A-Ga-g](?:#|b)?\d+|[^\s|;,()]+/g
 
 export type NoteParserOptions = {
   defaultDuration?: DurationSymbol
@@ -86,7 +87,7 @@ export function parseNoteInput(input: string, options: NoteParserOptions = {}): 
       continue
     }
 
-    if (token.value === '|') {
+    if (token.value === '|' || token.value === ';') {
       pushMeasure()
       continue
     }
@@ -98,7 +99,7 @@ export function parseNoteInput(input: string, options: NoteParserOptions = {}): 
       continue
     }
 
-    if (isDurationSymbol(token.value)) {
+    if (parseDuration(token.value)) {
       errors.push(createParseError(input, token.index, 'Duration token must follow a note or rest.', token.value))
       continue
     }
@@ -107,8 +108,8 @@ export function parseNoteInput(input: string, options: NoteParserOptions = {}): 
     if (isRestToken) {
       let duration: RestEvent['duration'] = defaultDuration
       const maybeDuration = tokens[tokenIndex + 1]
-      if (maybeDuration && isDurationSymbol(maybeDuration.value)) {
-        duration = maybeDuration.value
+      if (maybeDuration && parseDuration(maybeDuration.value)) {
+        duration = parseDuration(maybeDuration.value)!
         tokenIndex += 1
       }
 
@@ -126,7 +127,7 @@ export function parseNoteInput(input: string, options: NoteParserOptions = {}): 
           createParseError(
             input,
             token.index,
-            `Measure exceeds ${score.metadata.beats}/${score.metadata.beatType}. Add a bar line or shorten durations.`,
+            `Measure exceeds ${score.metadata.beats}/${score.metadata.beatType}. Add a bar separator (;) or shorten durations.`,
             token.value,
           ),
         )
@@ -138,13 +139,24 @@ export function parseNoteInput(input: string, options: NoteParserOptions = {}): 
       continue
     }
 
-    const pitch = parseScientificPitch(token.value)
+    const explicitHarmony = token.value.startsWith(':')
+    const pitch = explicitHarmony ? null : parseScientificPitch(token.value)
+    const chord = !pitch ? parseChordSymbol(explicitHarmony ? token.value.slice(1) : token.value) : null
+    if (chord) {
+      currentMeasureEvents.push({ id: `m${measureIndex + 1}-h${eventIndex + 1}`, kind: 'harmony', ...chord })
+      eventIndex += 1
+      continue
+    }
+    if (explicitHarmony) {
+      errors.push(createParseError(input, token.index, 'Unsupported chord symbol after :. Try :Cmaj7 or :G7.', token.value))
+      continue
+    }
     if (!pitch) {
       errors.push(
         createParseError(
           input,
           token.index,
-          'Expected a note like C4, F#3, or Bb5 in notes mode.',
+          'Expected a note like C4, a rest, or a chord like :Cmaj7.',
           token.value,
         ),
       )
@@ -153,8 +165,8 @@ export function parseNoteInput(input: string, options: NoteParserOptions = {}): 
 
     let duration: NoteEvent['duration'] = defaultDuration
     const maybeDuration = tokens[tokenIndex + 1]
-    if (maybeDuration && isDurationSymbol(maybeDuration.value)) {
-      duration = maybeDuration.value
+    if (maybeDuration && parseDuration(maybeDuration.value)) {
+      duration = parseDuration(maybeDuration.value)!
       tokenIndex += 1
     }
 
@@ -177,7 +189,7 @@ export function parseNoteInput(input: string, options: NoteParserOptions = {}): 
         createParseError(
           input,
           token.index,
-          `Measure exceeds ${score.metadata.beats}/${score.metadata.beatType}. Add a bar line or shorten durations.`,
+          `Measure exceeds ${score.metadata.beats}/${score.metadata.beatType}. Add a bar separator (;) or shorten durations.`,
           token.value,
         ),
       )

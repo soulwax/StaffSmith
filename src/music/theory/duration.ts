@@ -24,6 +24,16 @@ export function isDurationSymbol(value: string): value is DurationSymbol {
   return value === 'w' || value === 'h' || value === 'q' || value === '8' || value === '16' || value === '32'
 }
 
+const DURATION_NAMES: Record<string, DurationSymbol> = {
+  whole: 'w', half: 'h', quarter: 'q', eighth: '8', sixteenth: '16', thirtysecond: '32',
+}
+
+export function parseDuration(value: string): DurationSymbol | undefined {
+  if (isDurationSymbol(value)) return value
+  const name = value.toLowerCase()
+  return Object.hasOwn(DURATION_NAMES, name) ? DURATION_NAMES[name] : undefined
+}
+
 export function sumMeasureUnits(durations: DurationSymbol[]) {
   return durations.reduce((sum, duration) => sum + DURATION_UNITS[duration], 0)
 }
