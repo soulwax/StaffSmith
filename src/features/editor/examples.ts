@@ -13,29 +13,29 @@ export const EXAMPLES: ExamplePreset[] = [
     id: 'minuet-of-the-storm',
     label: 'Minuet of the Storm',
     mode: 'notes',
-    description: 'A simple A-minor flute minuet in 3/4, with a returning storm motif.',
+    description: 'A hazy A-minor-pentatonic flute minuet in 3/4: drifting phrases, a returning storm motif, and quick flurries against long, held notes.',
     input: `@title="Minuet of the Storm"
 @instrument=flute
 @key=Am
 @time=3/4
-@tempo=120
+@tempo=108
 @dur=q
 
-@gust = ( A4 C5 E5 )
-@fall = ( G5 F5 E5 )
+@gust = ( A4 8 C5 8 E5 h )
+@fall = ( G5 q E5 8 D5 8 C5 q )
 
 section gathering {
-  mp use gust ; G5 E5 C5 ;
-  D5 F5 E5 ; D5 B4 E5 ;
-  use gust ; A5 G5 F5 ;
-  E5 D5 B4 ; E5 h R
+  mp [misty] use gust ; G5 h E5 q ;
+  D5 8 E5 8 G5 8 E5 8 D5 q ; C5 q A4 h ;
+  use gust ; A5 q G5 8 E5 8 D5 q ;
+  E5 8 D5 8 C5 8 D5 8 A4 q ; A4 h R q
 }
 
 section storm {
-  mf ( A5 G5 F5 ) ; E5 F5 G5 ;
-  < A5 C6 B5 ; > use fall ;
-  D5 F5 A5 ; G#5 B5 E5 ;
-  p ( A5 E5 B4 ) ; A4 h R
+  mf ( A5 8 G5 8 E5 q D5 q ) ; E5 q G5 8 A5 8 C6 q ;
+  < A5 q C6 h ; > use fall ;
+  D5 16 E5 16 G5 16 A5 16 C6 h ; G5 8 E5 8 D5 8 C5 8 A4 q ;
+  p [glassy] ( A5 h E5 q ) ; A4 h R q
 }`,
   },
   {
