@@ -322,11 +322,6 @@ export function EditorPanel({
   }
 
   const handleSelectExample = (exampleId: string) => {
-    const example = examples.find((entry) => entry.id === exampleId)
-    if (example) {
-      onDraftChange(example.mode, example.input)
-    }
-
     onSelectExample(exampleId)
   }
 

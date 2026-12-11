@@ -8,146 +8,63 @@ export type ExamplePreset = {
   input: string
 }
 
-const TAKE_FIVE_FIRST_FLUTE_SAMPLE = [
-  'mp [airy flute] ( D5 q, F5 q, A5 h )',
-  '< G5 q, A5 q, B5 q, A5 q',
-  '> G5 q, F5 q, E5 q, D5 q',
-  'pause h, D5 h',
-  'mf [theme] D5 q, F5 q, A5 q, C6 q',
-  '( B5 8, A5 8, G5 q, F5 q, E5 q )',
-  '< F5 8, G5 8, A5 8, B5 8, C6 q, A5 q',
-  '> G5 q, F5 q, E5 q, D5 q',
-  'mp [freestyle] pause 8, D5 32, E5 32, F5 16, G5 q, A5 q, D5 q',
-  '( A5 16, B5 16, C6 8, A5 8, G5 q, F5 q ) pause 8',
-  'F#5 32, G5 32, A5 16, pause 8, B5 8, A5 8, G5 q, E5 q',
-  '< D5 8, F5 8, A5 8, C6 8, B5 q, A5 q',
-  'mf [return] D5 q, F5 q, A5 h',
-  'G5 q, A5 q, B5 q, A5 q',
-  '> G5 q, F5 q, E5 q, D5 q',
-  'p [middle] R q, D5 q, F5 q, G5 q',
-  '( A5 8, C6 8, B5 q, A5 q, G5 q )',
-  'F5 16, G5 16, A5 8, pause 8, E5 8, D5 q, F5 q',
-  '< G5 q, A5 q, C6 h',
-  '> B5 q, A5 q, G5 q, F5 q',
-  '[freestyle] D5 32, E5 32, F5 16, A5 8, G5 8, F5 q, E5 q, pause 8',
-  '( D5 q, F5 q, A5 q, D6 q )',
-  'mp D5 q, F5 q, A5 q, F5 q',
-  'p [coda] C6 h, A5 q, D5 q',
-  'mp [finale] pause q, D5 8, F5 8, A5 q, C6 q',
-  'D6 16, C6 16, A5 8, G5 8, F5 8, E5 8, D5 q, pause 8',
-  '< F5 q, A5 q, C6 q, D6 q',
-  '> C6 q, A5 q, G5 q, F5 q',
-  '[cadenza-like] D5 32, E5 32, F5 16, G5 16, A5 16, B5 8, A5 8, G5 q, F5 q',
-  'pause h, A5 8, G5 8, F5 q',
-  'p ( E5 q, F5 q, D5 h )',
-  'pp D5 w',
-  '[freestyle] mp [intro] ( D5 q, F5 q, A5 h )',
-  '< G5 q, A5 q, B5 q, A5 q',
-  '> G5 q, F5 q, E5 q, D5 q',
-  'pause h, D5 h',
-  'mf [theme] D5 q, F5 q, A5 q, C6 q',
-  '( B5 8, A5 8, G5 q, F5 q, E5 q )',
-  '< F5 8, G5 8, A5 8, B5 8, C6 q, A5 q',
-  '> G5 q, F5 q, E5 q, D5 q',
-  'mp [freestyle] pause 8, D5 32, E5 32, F5 16, G5 q, A5 q, D5 q',
-  '( A5 16, B5 16, C6 8, A5 8, G5 q, F5 q ) pause 8',
-  'F#5 32, G5 32, A5 16, pause 8, B5 8, A5 8, G5 q, E5 q',
-  '< D5 8, F5 8, A5 8, C6 8, B5 q, A5 q',
-  'mf [return] D5 q, F5 q, A5 h',
-  'G5 q, A5 q, B5 q, A5 q',
-  '> G5 q, F5 q, E5 q, D5 q',
-  'p [middle] R q, D5 q, F5 q, G5 q',
-  '( A5 8, C6 8, B5 q, A5 q, G5 q )',
-  'F5 16, G5 16, A5 8, pause 8, E5 8, D5 q, F5 q',
-  '< G5 q, A5 q, C6 h',
-  '> B5 q, A5 q, G5 q, F5 q',
-  '[freestyle] D5 32, E5 32, F5 16, A5 8, G5 8, F5 q, E5 q, pause 8',
-  '( D5 q, F5 q, A5 q, D6 q )',
-  'mp D5 q, F5 q, A5 q, F5 q',
-  'p [coda] C6 h, A5 q, D5 q',
-  'mp [finale] pause q, D5 8, F5 8, A5 q, C6 q',
-  'D6 16, C6 16, A5 8, G5 8, F5 8, E5 8, D5 q, pause 8',
-  '< F5 q, A5 q, C6 q, D6 q',
-  '> C6 q, A5 q, G5 q, F5 q',
-  '[cadenza-like] D5 32, E5 32, F5 16, G5 16, A5 16, B5 8, A5 8, G5 q, F5 q',
-  'pause h, A5 8, G5 8, F5 q',
-  'p ( E5 q, F5 q, D5 h )',
-  'pp D5 w',
-  '[coda] mp [intro] ( D5 q, F5 q, A5 h )',
-  '< G5 q, A5 q, B5 q, A5 q',
-  '> G5 q, F5 q, E5 q, D5 q',
-  'pause h, D5 h',
-  'mf [theme] D5 q, F5 q, A5 q, C6 q',
-  '( B5 8, A5 8, G5 q, F5 q, E5 q )',
-  '< F5 8, G5 8, A5 8, B5 8, C6 q, A5 q',
-  '> G5 q, F5 q, E5 q, D5 q',
-  'mp [freestyle] pause 8, D5 32, E5 32, F5 16, G5 q, A5 q, D5 q',
-  '( A5 16, B5 16, C6 8, A5 8, G5 q, F5 q ) pause 8',
-  'F#5 32, G5 32, A5 16, pause 8, B5 8, A5 8, G5 q, E5 q',
-  '< D5 8, F5 8, A5 8, C6 8, B5 q, A5 q',
-  'mf [return] D5 q, F5 q, A5 h',
-  'G5 q, A5 q, B5 q, A5 q',
-  '> G5 q, F5 q, E5 q, D5 q',
-  'p [middle] R q, D5 q, F5 q, G5 q',
-  '( A5 8, C6 8, B5 q, A5 q, G5 q )',
-  'F5 16, G5 16, A5 8, pause 8, E5 8, D5 q, F5 q',
-  '< G5 q, A5 q, C6 h',
-  '> B5 q, A5 q, G5 q, F5 q',
-  '[freestyle] D5 32, E5 32, F5 16, A5 8, G5 8, F5 q, E5 q, pause 8',
-  '( D5 q, F5 q, A5 q, D6 q )',
-  'mp D5 q, F5 q, A5 q, F5 q',
-  'p [coda] C6 h, A5 q, D5 q',
-  'mp [finale] pause q, D5 8, F5 8, A5 q, C6 q',
-  'D6 16, C6 16, A5 8, G5 8, F5 8, E5 8, D5 q, pause 8',
-  '< F5 q, A5 q, C6 q, D6 q',
-  '> C6 q, A5 q, G5 q, F5 q',
-  '[cadenza-like] D5 32, E5 32, F5 16, G5 16, A5 16, B5 8, A5 8, G5 q, F5 q',
-  'pause h, A5 8, G5 8, F5 q',
-  'p ( E5 q, F5 q, D5 h )',
-  'pp D5 w',
-].join(' ; ')
-
 export const EXAMPLES: ExamplePreset[] = [
   {
-    id: 'take-five-first-flute',
-    label: 'Take Five - 1st Flute',
+    id: 'minuet-of-the-storm',
+    label: 'Minuet of the Storm',
     mode: 'notes',
-    description: 'Long airy first-flute Staff notation sketch with sections, dynamics, slurs, and fast ornaments.',
-    input: TAKE_FIVE_FIRST_FLUTE_SAMPLE,
+    description: 'A simple A-minor flute minuet in 3/4, with a returning storm motif.',
+    input: `@title="Minuet of the Storm"
+@instrument=flute
+@key=Am
+@time=3/4
+@tempo=120
+@dur=q
+
+@gust = ( A4 C5 E5 )
+@fall = ( G5 F5 E5 )
+
+section gathering {
+  mp use gust ; G5 E5 C5 ;
+  D5 F5 E5 ; D5 B4 E5 ;
+  use gust ; A5 G5 F5 ;
+  E5 D5 B4 ; E5 h R
+}
+
+section storm {
+  mf ( A5 G5 F5 ) ; E5 F5 G5 ;
+  < A5 C6 B5 ; > use fall ;
+  D5 F5 A5 ; G#5 B5 E5 ;
+  p ( A5 E5 B4 ) ; A4 h R
+}`,
   },
   {
-    id: 'basic-notes',
-    label: 'Basic Notes',
+    id: 'lightning-on-the-sea',
+    label: 'Lightning on the Sea',
     mode: 'notes',
-    description: 'StaffScript notes with rests, slurs, dynamics, and bar lines.',
-    input: 'C4 q, E4 q, G4 h ; C4 h, pause h ; R w ; mf [dolce] ( C4 8, D4 8, E4 q ), G4 q, A4 q',
-  },
-  {
-    id: 'chords',
-    label: 'Melody and chords',
-    mode: 'notes',
-    description: 'Chord symbols placed over a melody.',
-    input: ':Cmaj7 C4 q, E4 q, G4 h ; :Am7 A4 h, :D7 F#4 h ; :G7 G4 w ; :Cmaj7 C5 w',
-  },
-  {
-    id: 'staffscript-take-5-flute',
-    label: 'StaffScript: Take 5 Flute Sketch',
-    mode: 'notes',
-    description: 'Metadata, 5/4 time, default duration, motifs, sections, repeats, dynamics, and expressions.',
-    input: '@version=0.1\n@title="Take 5 for the Flute"\n@instrument=flute\n@clef=treble\n@tempo=120\n@time=5/4\n@key=Dm\n@dur=q\n\n@motif intro = ( D5, F5, A5 h )\n@motif fall = > G5, F5, E5, D5\n@motif rise = < G5, A5, B5, A5\n\nsection intro {\n  mp [intro] use intro ; use rise ; use fall ; pause h, D5 h, R q\n}\n\nsection theme {\n  mf [theme] D5, F5, A5, C6, D6 ;\n  ( B5 8, A5 8, G5, F5, E5 ), R q ;\n  < F5 8, G5 8, A5 8, B5 8, C6, A5, R q ;\n  use fall, R q\n}\n\nsection coda {\n  p ( E5, F5, D5 h ), R q ;\n  pp D5 w, R q\n}\n\nrepeat 2 {\n  use intro ;\n  use theme\n}\n\nuse coda',
-  },
-  {
-    id: 'motifs-and-repeats',
-    label: 'Motifs and Repeats',
-    mode: 'notes',
-    description: 'Reusable StaffScript phrases expanded with repeat blocks.',
-    input: '@dur=8\n@motif call = ( D5, F5, A5 q )\n@answer = G5, F5, E5, D5 q\n\nx2 {\n  use call ; use answer\n}\n\nrepeat 2 {\n  mp [echo] use call ; p pause q, D5 q\n}',
-  },
-  {
-    id: 'sections-and-expressions',
-    label: 'Sections and Expressions',
-    mode: 'notes',
-    description: 'Formal sections with built-in and bracketed performance text.',
-    input: '@title="Sections and Expressions"\n@tempo=92\n@dur=q\n\nsection intro {\n  mp dolce D5, F5, A5 h\n}\n\nsection theme {\n  mf cantabile ( A5 8, B5 8, C6, B5, A5 ) ; staccato G5, F5, E5, D5\n}\n\nsection coda {\n  rit. p [breathy] E5, F5, D5 h ; pp D5 w\n}',
+    description: 'An impressionistic D-flat-major piano lead sheet with flowing figures and extended harmony.',
+    input: `@title="Lightning on the Sea"
+@instrument=piano
+@key=Db
+@time=6/8
+@tempo=84
+@dur=8
+
+@wave = ( Db4 Ab4 F5 Ab4 Eb5 Ab4 )
+@gleam = ( Gb4 Db5 Bb5 Db5 Ab5 Db5 )
+
+section shimmer {
+  p :Dbmaj7 use wave ; :Bbm7 Bb3 F4 Db5 F4 C5 F4 ;
+  :Gbmaj7 use gleam ; :Ab7 Ab4 C5 Eb5 Gb5 Eb5 C5 ;
+  :Dbmaj7 use wave ; :Ebm7 Eb4 Bb4 Gb5 Bb4 F5 Bb4 ;
+  :Gbmaj7 Gb4 Bb4 Db5 F5 Eb5 Db5 ; :Ab7 Ab4 C5 Eb5 Gb5 F5 Eb5
+}
+
+section lightning {
+  mf :Bbm7 Bb4 Db5 F5 Ab5 F5 Db5 ; :Gbmaj7 use gleam ;
+  < :Ebm7 Eb4 Gb4 Bb4 Db5 F5 Gb5 ; :Ab7 Ab4 C5 Eb5 Gb5 Ab5 C6 ;
+  > :Dbmaj7 Db6 Ab5 F5 Eb5 Db5 Ab4 ; :Bbm7 Bb4 Db5 F5 Db5 Ab4 F4 ;
+  p :Gbmaj7 Gb4 Bb4 Db5 Eb5 F5 Ab5 ; :Dbmaj7 Db5 F5 Ab5 Db6 q R
+}`,
   },
 ]

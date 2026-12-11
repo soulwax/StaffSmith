@@ -63,7 +63,7 @@ type LocalDraft = {
 
 const AUTOSAVE_KEY = 'staffsmith:draft:v2'
 const THEME_KEY = 'staffsmith:theme'
-const DEFAULT_PROJECT_TITLE = 'Take Five - 1st Flute'
+const DEFAULT_PROJECT_TITLE = 'Minuet of the Storm'
 const LEGACY_PROJECT_TITLE = 'Untitled sketch'
 const API_TIMEOUT_MS = 45_000
 const API_PREFLIGHT_TIMEOUT_MS = 3_000
@@ -419,7 +419,11 @@ export function App() {
       return
     }
 
-    updateDraft(example.mode, example.input)
+    setProjectId(null)
+    setProjectTitle(example.label)
+    setAnalysis(null)
+    setState(renderInput(example.mode, example.input, example.label, partLayoutPresetId, advancedLayoutSettings))
+    setServerMessage(null)
   }
 
   const saveCurrentProject = async () => {

@@ -103,20 +103,14 @@ describe('MusicXML export', () => {
     expect(xml).not.toContain('<wedge')
   })
 
-  it('serializes the bundled first-flute example with OSMD-safe hairpin labels', () => {
-    const example = EXAMPLES.find((preset) => preset.id === 'take-five-first-flute')
+  it('serializes the bundled flute minuet with OSMD-safe hairpin labels', () => {
+    const example = EXAMPLES.find((preset) => preset.id === 'minuet-of-the-storm')
     expect(example).toBeDefined()
-    expect(EXAMPLES[0]?.id).toBe('take-five-first-flute')
-    expect(example?.input.startsWith('mp [airy flute]')).toBe(true)
-
     const result = parseScoreInput('notes', example?.input ?? '')
     expect(result.ok).toBe(true)
-
+    expect(result.value.measures).toHaveLength(16)
     const xml = scoreToMusicXml(result.value)
-    const hairpinLabels = xml.match(/<words font-style="italic">(?:cresc\.|dim\.)<\/words>/g) ?? []
-
-    expect(result.value.measures).toHaveLength(96)
-    expect(hairpinLabels.length).toBeGreaterThan(0)
+    expect(xml).toContain('<words font-style="italic">cresc.</words>')
     expect(xml).not.toContain('<wedge')
   })
 
