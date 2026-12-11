@@ -42,7 +42,7 @@ section storm {
     id: 'lightning-on-the-sea',
     label: 'Lightning on the Sea',
     mode: 'notes',
-    description: 'An impressionistic D-flat-major piano lead sheet with flowing figures and extended harmony.',
+    description: 'An impressionistic D-flat-major piano piece in 6/8: flowing right-hand figures over a left-hand staff of bass notes and stacked extended chords.',
     input: `@title="Lightning on the Sea"
 @instrument=piano
 @key=Db
@@ -65,6 +65,17 @@ section lightning {
   < :Ebm7 Eb4 Gb4 Bb4 Db5 F5 Gb5 ; :Ab7 Ab4 C5 Eb5 Gb5 Ab5 C6 ;
   > :Dbmaj7 Db6 Ab5 F5 Eb5 Db5 Ab4 ; :Bbm7 Bb4 Db5 F5 Db5 Ab4 F4 ;
   p :Gbmaj7 Gb4 Bb4 Db5 Eb5 F5 Ab5 ; :Dbmaj7 Db5 F5 Ab5 Db6 q R
+}
+
+left {
+  Db2 q ::Dbmaj7 h ; Bb2 q ::Bbm7 h ;
+  Gb2 q ::Gbmaj7 h ; Ab2 q ::Ab7 h ;
+  Db2 q ::Dbmaj7 h ; Eb2 q ::Ebm7 h ;
+  Gb2 q ::Gbmaj7 h ; Ab2 q ::Ab7 h ;
+  Bb2 q ::Bbm7 h ; Gb2 q ::Gbmaj7 h ;
+  Eb2 q ::Ebm7 h ; Ab2 q ::Ab7 h ;
+  Db2 q ::Dbmaj7 h ; Bb2 q ::Bbm7 h ;
+  Gb2 q ::Gbmaj7 h ; Db2 q ::Dbmaj7 h
 }`,
   },
 ]

@@ -216,3 +216,17 @@ describe('chord rendering', () => {
     expect(xml).toMatch(/<step>C<\/step>\s*<octave>5<\/octave>/)
   })
 })
+
+describe('left-hand staff', () => {
+  it('renders a left { } block as a second bass-clef staff with stacked chords', () => {
+    const result = parseScoreInput('notes', '@time=3/4\n@dur=q\nC5 h D5 q ; D5 h E5 q\nleft { C3 q ::Cmaj7 h ; G2 h ::G7 q }')
+    expect(result.errors).toEqual([])
+    expect(result.value.leftHand).toHaveLength(2)
+    const xml = scoreToMusicXml(result.value)
+    expect(xml).toContain('<staves>2</staves>')
+    expect(xml).toContain('<sign>F</sign>')
+    expect(xml).toContain('<backup>')
+    expect(xml).toContain('<staff>2</staff>')
+    expect(xml.match(/<chord \/>/g)).toHaveLength(3 + 3)
+  })
+})

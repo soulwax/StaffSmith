@@ -281,7 +281,7 @@ function expandBlocks(
   return output
 }
 
-function findMatchingBrace(source: string, openingIndex: number) {
+export function findMatchingBrace(source: string, openingIndex: number) {
   let depth = 0
 
   for (let index = openingIndex; index < source.length; index += 1) {

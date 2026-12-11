@@ -47,7 +47,7 @@ export function highlightNotation(input: string): HighlightedToken[] {
       const pitch = explicitChord ? null : parseScientificPitch(token)
       let className: string | null = pitch ? `notation-note notation-note--${pitch.step.toLowerCase()}` : null
       if (!pitch && (explicitChord || !parseDirectionToken(token, 'highlight'))) {
-        const chord = parseChordSymbol(explicitChord ? token.slice(1) : token)
+        const chord = parseChordSymbol(explicitChord ? token.replace(/^:+/, '') : token)
         if (chord) {
           const quality = chord.harmonyKind
           const metal = quality === 'minor' || quality === 'minor-seventh' ? 'silver'

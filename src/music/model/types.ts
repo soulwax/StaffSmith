@@ -97,6 +97,8 @@ export interface Score {
     unknown?: Record<string, string>
   }
   measures: Measure[]
+  /** Optional second (bass-clef) staff, written as a `left { ... }` block. */
+  leftHand?: Measure[]
 }
 
 export interface ParseError {

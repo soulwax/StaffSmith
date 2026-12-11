@@ -110,7 +110,7 @@ export function scoreToMusicXml(score: Score, options: Partial<ScoreSheetOptions
   const pageLayout = renderPageLayout(sheetOptions)
   const systemLayout = renderSystemLayout(sheetOptions)
   const measuresXml = score.measures
-    .map((measure, index) => renderMeasure(measure, index === 0, sheetOptions, layoutPlan.get(index)))
+    .map((measure, index) => renderMeasure(measure, index === 0, sheetOptions, layoutPlan.get(index), score.leftHand ? (score.leftHand[index]?.events ?? []) : undefined))
     .join('\n')
   const title = sheetOptions.title || score.metadata.title
   const subtitle = sheetOptions.subtitle
@@ -428,6 +428,7 @@ function renderMeasure(
   isFirst: boolean,
   options: ScoreSheetOptions,
   layout?: MeasureLayoutPlan,
+  leftEvents?: ScoreEvent[],
 ): string {
   const beams = computeBeams(measure.events)
   const print = renderPrint(layout)
@@ -455,10 +456,10 @@ function renderMeasure(
         <beats>${options.beats}</beats>
         <beat-type>${options.beatType}</beat-type>
       </time>
-      <clef>
+${leftEvents ? '      <staves>2</staves>\n' : ''}      <clef${leftEvents ? ' number="1"' : ''}>
         <sign>${clef.sign}</sign>
         <line>${clef.line}</line>
-      </clef>
+      </clef>${leftEvents ? '\n      <clef number="2">\n        <sign>F</sign>\n        <line>4</line>\n      </clef>' : ''}
     </attributes>${options.showTempo ? `\n${renderTempo(options.tempoBpm)}` : ''}`
     : ''
 
@@ -466,8 +467,28 @@ function renderMeasure(
 ${print}
 ${attributes}
 ${cueOverlay}
-${contents}${padding ? `\n${padding}` : ''}
+${leftEvents ? assignStaff(contents, 1) : contents}${padding ? `\n${leftEvents ? assignStaff(padding, 1) : padding}` : ''}${leftEvents ? `\n${renderLeftHand(leftEvents, Math.max(measureUnits, padding ? measureCapacityUnits : 0), measureCapacityUnits)}` : ''}
     </measure>`
+}
+
+/** Tags every note in a rendered fragment with a staff number (placed after the stem, per the MusicXML schema order). */
+function assignStaff(xml: string, staff: number, voice = 1): string {
+  return xml
+    .replace(/<voice>1<\/voice>/g, `<voice>${voice}</voice>`)
+    .replace(/(<type>[^<]*<\/type>(?:\s*<stem>[^<]*<\/stem>)?)/g, `$1\n        <staff>${staff}</staff>`)
+}
+
+function renderLeftHand(events: ScoreEvent[], mainProgressUnits: number, capacityUnits: number): string {
+  const beams = computeBeams(events)
+  const filledUnits = events.filter(isRhythmicEvent).reduce((sum, event) => sum + DURATION_UNITS[event.duration], 0)
+  const body = events.length > 0 ? renderMeasureContents({ index: 0, events }, beams, { octaveShift: -1, showChordSymbols: false }) : ''
+  const padUnits = capacityUnits - filledUnits
+  const padding = padUnits > 0 ? `\n${renderRestSequence(padUnits)}` : ''
+
+  return `      <backup>
+        <duration>${mainProgressUnits}</duration>
+      </backup>
+${assignStaff(`${body}${padding}`.replace(/^\n/, ''), 2, 2)}`
 }
 
 function renderTempo(tempoBpm: number): string {
@@ -484,17 +505,19 @@ function renderTempo(tempoBpm: number): string {
       </direction>`
 }
 
-function renderMeasureContents(measure: Measure, beams: Map<string, BeamMark>): string {
+type ContentOptions = { octaveShift?: number; showChordSymbols?: boolean }
+
+function renderMeasureContents(measure: Measure, beams: Map<string, BeamMark>, options: ContentOptions = {}): string {
   const contents: string[] = []
 
   for (const event of measure.events) {
-    contents.push(renderEvent(event, beams))
+    contents.push(renderEvent(event, beams, options))
   }
 
   return contents.join('\n')
 }
 
-function renderEvent(event: ScoreEvent, beams: Map<string, BeamMark>): string {
+function renderEvent(event: ScoreEvent, beams: Map<string, BeamMark>, options: ContentOptions = {}): string {
   if (event.kind === 'note') {
     return renderNoteEvent(event, beams.get(event.id))
   }
@@ -504,11 +527,11 @@ function renderEvent(event: ScoreEvent, beams: Map<string, BeamMark>): string {
   }
 
   if (event.kind === 'chord') {
-    return renderChordEvent(event)
+    return renderChordEvent(event, options)
   }
 
   if (event.kind === 'harmony') {
-    return renderHarmony(event)
+    return options.showChordSymbols === false ? '' : renderHarmony(event)
   }
 
   return renderDirectionEvent(event)
@@ -604,8 +627,9 @@ function stackChordPitches(event: ChordEvent): NotePitch[] {
   return pitches.length > 0 ? pitches : [event.root]
 }
 
-function renderChordEvent(event: ChordEvent): string {
-  const pitches = stackChordPitches(event)
+function renderChordEvent(event: ChordEvent, options: ContentOptions = {}): string {
+  const shift = options.octaveShift ?? 0
+  const pitches = stackChordPitches(event).map((pitch) => ({ ...pitch, octave: pitch.octave + shift }))
   const stem = event.duration === 'w' ? '' : `\n        <stem>${stemDirection(pitches[Math.floor(pitches.length / 2)]?.octave ?? 4)}</stem>`
   const notes = pitches.map((pitch, index) => `      <note>${index > 0 ? '\n        <chord />' : ''}
         <pitch>
@@ -614,14 +638,13 @@ ${pitch.alter !== 0 ? `          <alter>${pitch.alter}</alter>\n` : ''}         
         </pitch>
         <duration>${DURATION_UNITS[event.duration]}</duration>
         <voice>1</voice>
-        <type>${MUSICXML_NOTE_TYPE[event.duration]}</type>${stem}${index === 0 ? `
+        <type>${MUSICXML_NOTE_TYPE[event.duration]}</type>${stem}${index === 0 && options.showChordSymbols !== false ? `
         <lyric>
           <text>${escapeXml(buildPitchClass(event.root.step, event.root.alter))}</text>
         </lyric>` : ''}
       </note>`).join('\n')
 
-  return `${renderHarmony(event)}
-${notes}`
+  return `${options.showChordSymbols === false ? '' : `${renderHarmony(event)}\n`}${notes}`
 }
 
 function renderDirectionEvent(event: DirectionEvent): string {

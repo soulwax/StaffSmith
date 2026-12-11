@@ -139,6 +139,39 @@ export function parseNoteInput(input: string, options: NoteParserOptions = {}): 
       continue
     }
 
+    if (token.value.startsWith('::')) {
+      // `::Cmaj7 h` is a voiced chord: every chord tone is engraved, stacked, for the given duration.
+      const voiced = parseChordSymbol(token.value.slice(2))
+      if (!voiced) {
+        errors.push(createParseError(input, token.index, 'Unsupported chord symbol after ::. Try ::Cmaj7 h or ::G7 q.', token.value))
+        continue
+      }
+
+      let duration: NoteEvent['duration'] = defaultDuration
+      const maybeDuration = tokens[tokenIndex + 1]
+      if (maybeDuration && parseDuration(maybeDuration.value)) {
+        duration = parseDuration(maybeDuration.value)!
+        tokenIndex += 1
+      }
+
+      currentMeasureEvents.push({ id: `m${measureIndex + 1}-c${eventIndex + 1}`, kind: 'chord', duration, ...voiced })
+      eventIndex += 1
+      lastEventCanEndSlur = false
+
+      const voicedUnits = sumMeasureUnits(currentMeasureEvents.filter(isRhythmicEvent).map((event) => event.duration))
+      if (voicedUnits > measureCapacityUnits) {
+        errors.push(
+          createParseError(
+            input,
+            token.index,
+            `Measure exceeds ${score.metadata.beats}/${score.metadata.beatType}. Add a bar separator (;) or shorten durations.`,
+            token.value,
+          ),
+        )
+      }
+      continue
+    }
+
     const explicitHarmony = token.value.startsWith(':')
     const pitch = explicitHarmony ? null : parseScientificPitch(token.value)
     const chord = !pitch ? parseChordSymbol(explicitHarmony ? token.value.slice(1) : token.value) : null
