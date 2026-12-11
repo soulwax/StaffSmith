@@ -431,7 +431,11 @@ function renderMeasure(
   const beams = computeBeams(measure.events)
   const print = renderPrint(layout)
   const cueOverlay = layout?.cuePitch ? renderCueOverlay(layout.cuePitch) : ''
-  const contents = renderMeasureContents(measure, beams)
+  const rawContents = renderMeasureContents(measure, beams)
+  // The tempo mark sits at the start of the first measure; nudge text directions right so they don't collide with it.
+  const contents = isFirst && options.showTempo
+    ? rawContents.replace(/(<direction placement="above">[\s\S]*?<\/direction-type>)/g, '$1\n        <offset>4</offset>')
+    : rawContents
   const measureUnits = measure.events
     .filter(isRhythmicEvent)
     .reduce((sum, event) => sum + DURATION_UNITS[event.duration], 0)
@@ -613,7 +617,7 @@ function renderDirectionEvent(event: DirectionEvent): string {
   if (event.directionKind === 'section') {
     return `      <direction placement="above">
         <direction-type>
-          <words font-weight="bold" default-y="75">${escapeXml(event.text)}</words>
+          <words font-weight="bold">${escapeXml(event.text)}</words>
         </direction-type>
       </direction>`
   }
