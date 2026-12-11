@@ -205,3 +205,14 @@ describe('mixed melody and harmony export', () => {
     expect(measure.indexOf('<root-step>G</root-step>')).toBeLessThan(measure.indexOf('<step>G</step>'))
   })
 })
+
+describe('chord rendering', () => {
+  it('stacks every chord tone as simultaneous notes', () => {
+    const result = parseScoreInput('chords', 'Cmaj7 | Am')
+    expect(result.ok).toBe(true)
+    const xml = scoreToMusicXml(result.value)
+    expect(xml.match(/<chord \/>/g)).toHaveLength(3 + 2)
+    expect(xml).toMatch(/<step>B<\/step>\s*<octave>4<\/octave>/)
+    expect(xml).toMatch(/<step>C<\/step>\s*<octave>5<\/octave>/)
+  })
+})

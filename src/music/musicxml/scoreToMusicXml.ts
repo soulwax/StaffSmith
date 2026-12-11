@@ -12,7 +12,8 @@ import {
   type ScoreEvent,
 } from '../model/types'
 import { DURATION_UNITS, MUSICXML_NOTE_TYPE, getMeasureCapacityUnits } from '../theory/duration'
-import { buildPitchClass } from '../theory/pitch'
+import { buildPitchClass, parseScientificPitch } from '../theory/pitch'
+import { Note } from 'tonal'
 import { parseKeySignature } from '../theory/signatures'
 import {
   DEFAULT_SHEET_OPTIONS,
@@ -576,21 +577,51 @@ ${event.root.alter !== 0 ? `          <root-alter>${event.root.alter}</root-alte
       </harmony>`
 }
 
+function stackChordPitches(event: ChordEvent): NotePitch[] {
+  const pitches: NotePitch[] = []
+  let previousMidi = -Infinity
+  let octave = event.root.octave
+
+  for (const tone of event.tones) {
+    let pitch = parseScientificPitch(`${tone}${octave}`)
+    if (!pitch) {
+      continue
+    }
+
+    // Tones arrive as pitch classes in chord order; climb octaves so the chord stacks upward.
+    while ((Note.midi(pitch.scientific) ?? 0) <= previousMidi) {
+      octave += 1
+      pitch = parseScientificPitch(`${tone}${octave}`) ?? pitch
+      if (octave > 8) {
+        break
+      }
+    }
+
+    previousMidi = Note.midi(pitch.scientific) ?? previousMidi
+    pitches.push(pitch)
+  }
+
+  return pitches.length > 0 ? pitches : [event.root]
+}
+
 function renderChordEvent(event: ChordEvent): string {
-  const stem = event.duration === 'w' ? '' : `\n        <stem>${stemDirection(event.helperPitch.octave)}</stem>`
-  return `${renderHarmony(event)}
-      <note>
+  const pitches = stackChordPitches(event)
+  const stem = event.duration === 'w' ? '' : `\n        <stem>${stemDirection(pitches[Math.floor(pitches.length / 2)]?.octave ?? 4)}</stem>`
+  const notes = pitches.map((pitch, index) => `      <note>${index > 0 ? '\n        <chord />' : ''}
         <pitch>
-          <step>${event.helperPitch.step}</step>
-${event.helperPitch.alter !== 0 ? `          <alter>${event.helperPitch.alter}</alter>\n` : ''}          <octave>${event.helperPitch.octave}</octave>
+          <step>${pitch.step}</step>
+${pitch.alter !== 0 ? `          <alter>${pitch.alter}</alter>\n` : ''}          <octave>${pitch.octave}</octave>
         </pitch>
         <duration>${DURATION_UNITS[event.duration]}</duration>
         <voice>1</voice>
-        <type>${MUSICXML_NOTE_TYPE[event.duration]}</type>${stem}
+        <type>${MUSICXML_NOTE_TYPE[event.duration]}</type>${stem}${index === 0 ? `
         <lyric>
           <text>${escapeXml(buildPitchClass(event.root.step, event.root.alter))}</text>
-        </lyric>
-      </note>`
+        </lyric>` : ''}
+      </note>`).join('\n')
+
+  return `${renderHarmony(event)}
+${notes}`
 }
 
 function renderDirectionEvent(event: DirectionEvent): string {
