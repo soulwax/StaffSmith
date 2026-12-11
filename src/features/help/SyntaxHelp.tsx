@@ -55,8 +55,8 @@ export function SyntaxHelp() {
           <p className="syntax-eyebrow">StaffScript .staff</p>
           <h3>Write music like text. Engrave it like a score.</h3>
           <p>
-            StaffScript is StaffSmith's compact music language for turning rough musical ideas,
-            AI drafts, and lead-sheet sketches into clean browser-rendered notation.
+            StaffScript is StaffSmith's compact music language for turning rough musical ideas
+            and lead-sheet sketches into clean browser-rendered notation.
           </p>
         </div>
         <div className="syntax-hero__chips" aria-label="StaffScript strengths">

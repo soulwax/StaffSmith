@@ -1,10 +1,10 @@
 import { fail } from './http.js'
 
 declare const process: {
-  env: Partial<Record<'DATABASE_URL' | 'DATABASE_URL_UNPOOLED' | 'GEMINI_API_KEY', string>>
+  env: Partial<Record<'DATABASE_URL' | 'DATABASE_URL_UNPOOLED', string>>
 }
 
-export function requireEnv(name: 'DATABASE_URL' | 'DATABASE_URL_UNPOOLED' | 'GEMINI_API_KEY'): string {
+export function requireEnv(name: 'DATABASE_URL' | 'DATABASE_URL_UNPOOLED'): string {
   const value = process.env[name]
 
   if (!value) {
@@ -22,8 +22,4 @@ export function getDatabaseUrl() {
 
 export function getUnpooledDatabaseUrl() {
   return requireEnv('DATABASE_URL_UNPOOLED')
-}
-
-export function getGeminiApiKey() {
-  return requireEnv('GEMINI_API_KEY')
 }

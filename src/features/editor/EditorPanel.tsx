@@ -1,10 +1,12 @@
 import { Minus, Music2, Play, Plus, SquareStack } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import type { KeyboardEvent } from 'react'
 import { SectionCard } from '../../components/SectionCard'
 import type { DurationSymbol, InputMode, ParseError } from '../../music/model/types'
 import { DURATION_UNITS, FULL_MEASURE_UNITS, getMeasureCapacityUnits, isDurationSymbol } from '../../music/theory/duration'
 import { parseTimeSignature } from '../../music/theory/signatures'
 import type { ExamplePreset } from './examples'
+import { getCompletions, type Completion } from './completions'
 import './EditorPanel.css'
 
 type EditorPanelProps = {
@@ -194,7 +196,62 @@ export function EditorPanel({
   const [accidental, setAccidental] = useState<(typeof ACCIDENTALS)[number]['value']>('')
   const [chordRoot, setChordRoot] = useState<(typeof CHORD_ROOTS)[number]>('C')
   const [chordQuality, setChordQuality] = useState<(typeof CHORD_QUALITIES)[number]['value']>('maj7')
+  const [completionState, setCompletionState] = useState<{ items: Completion[], selected: number } | null>(null)
+  useEffect(() => {
+    if (!completionState) return
+    const list = document.getElementById('staffscript-completions')
+    const option = document.getElementById(`staffscript-completion-${completionState.selected}`)
+    if (!list || !option) return
+    if (option.offsetTop < list.scrollTop) list.scrollTop = option.offsetTop
+    else if (option.offsetTop + option.offsetHeight > list.scrollTop + list.clientHeight) {
+      list.scrollTop = option.offsetTop + option.offsetHeight - list.clientHeight
+    }
+  }, [completionState])
+
   const activeMeasureLabel = getActiveMeasureLabel(input)
+
+  const updateCompletions = (value: string, start: number, end: number, explicit = false) => {
+    const items = start === end ? getCompletions(value, start, mode, explicit) : []
+    setCompletionState(items.length ? { items, selected: 0 } : null)
+  }
+
+  const acceptCompletion = (item: Completion) => {
+    const next = input.slice(0, item.start) + item.insert + input.slice(item.end)
+    const cursor = item.start + (item.cursor ?? item.insert.length)
+    onDraftChange(mode, next)
+    setCompletionState(null)
+    requestAnimationFrame(() => {
+      textareaRef.current?.focus()
+      textareaRef.current?.setSelectionRange(cursor, cursor)
+    })
+  }
+
+  const handleCompletionKey = (event: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (event.ctrlKey && event.code === 'Space') {
+      event.preventDefault()
+      updateCompletions(input, event.currentTarget.selectionStart, event.currentTarget.selectionEnd, true)
+      return
+    }
+    if (!completionState) return
+    if (event.key === 'ArrowLeft' || event.key === 'ArrowRight' || event.key === 'Home' || event.key === 'End') {
+      setCompletionState(null)
+      return
+    }
+    if (event.key === 'Escape') {
+      event.preventDefault()
+      setCompletionState(null)
+    } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault()
+      const direction = event.key === 'ArrowDown' ? 1 : -1
+      setCompletionState({ ...completionState, selected: (completionState.selected + direction + completionState.items.length) % completionState.items.length })
+    } else if ((event.key === 'Enter' || event.key === 'Tab') && !event.shiftKey && !event.ctrlKey && !event.altKey && !event.metaKey) {
+      const item = completionState.items[completionState.selected]
+      if (item) {
+        event.preventDefault()
+        acceptCompletion(item)
+      }
+    }
+  }
 
   const insertToken = (token: string, nextMode = mode, smartRhythm?: { duration: DurationSymbol }) => {
     const textarea = textareaRef.current
@@ -255,6 +312,7 @@ export function EditorPanel({
   }
 
   const handleModeChange = (nextMode: InputMode) => {
+    setCompletionState(null)
     onDraftChange(nextMode, input)
   }
 
@@ -510,19 +568,54 @@ export function EditorPanel({
       <label className="visually-hidden" htmlFor="staffsmith-input">
         StaffScript source
       </label>
+      <div className="editor-input-area">
       <textarea
         ref={textareaRef}
         id="staffsmith-input"
         className="editor-textarea"
         rows={12}
         value={input}
-        onChange={(event) => handleInputChange(event.target.value)}
+        onChange={(event) => {
+          handleInputChange(event.target.value)
+          updateCompletions(event.target.value, event.target.selectionStart, event.target.selectionEnd)
+        }}
+        onKeyDown={handleCompletionKey}
+        onClick={(event) => updateCompletions(input, event.currentTarget.selectionStart, event.currentTarget.selectionEnd)}
+        onBlur={() => setCompletionState(null)}
+        aria-autocomplete="list"
+        aria-controls={completionState ? 'staffscript-completions' : undefined}
+        aria-activedescendant={completionState ? `staffscript-completion-${completionState.selected}` : undefined}
+        aria-describedby="staffscript-completion-help"
         placeholder={
           mode === 'notes'
             ? '@dur=q\nC4, D4, E4 h'
             : '@mode=chords\nCmaj7 | Am7 | Dm7 G7 | Cmaj7'
         }
       />
+
+      {completionState ? (
+        <div className="completion-panel">
+          <div className="completion-panel__header">Suggestions <span>↑ ↓ select · Enter or Tab insert · Esc close</span></div>
+          <div id="staffscript-completions" className="completion-list" role="listbox" aria-label="StaffScript suggestions">
+            {completionState.items.map((item, index) => (
+              <div
+                id={`staffscript-completion-${index}`}
+                key={`${item.label}-${item.detail}`}
+                role="option"
+                aria-selected={index === completionState.selected}
+                className={index === completionState.selected ? 'completion-option is-active' : 'completion-option'}
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={() => acceptCompletion(item)}
+                onMouseEnter={() => setCompletionState({ ...completionState, selected: index })}
+              >
+                <code>{item.label}</code><span>{item.detail}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      ) : null}
+      </div>
+      <p id="staffscript-completion-help" className="completion-help">Suggestions appear as you type. Press Ctrl+Space to browse.</p>
 
       <div className="editor-actions">
         <button type="button" className="render-button" onClick={() => onRender(mode, input)}>

@@ -1,7 +1,5 @@
 import {
-  ArrowRight,
   CircleHelp,
-  Computer,
   Copy,
   Download,
   FilePlus2,
@@ -9,15 +7,12 @@ import {
   Gauge,
   Info,
   LayoutDashboard,
-  LoaderCircle,
   Music2,
   PanelRightClose,
   PanelRightOpen,
   Ruler,
   Save,
   ScrollText,
-  Search,
-  Sparkles,
 } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import './app.css'
@@ -31,7 +26,6 @@ import { ScorePreview } from './features/renderer/ScorePreview'
 import type {
   ApiErrorResponse,
   ComposerAssistResult,
-  GeminiStatusResponse,
   ProjectListResponse,
   SavedProject,
   SaveProjectRequest,
@@ -62,8 +56,6 @@ type LocalDraft = {
   projectTitle: string
   mode: InputMode
   input: string
-  assistantPrompt: string
-  noteGenerationPrompt: string
   partLayoutPresetId: PartLayoutPresetId
   advancedLayoutSettings: AdvancedPartLayoutSettings
   analysis: ComposerAssistResult | null
@@ -71,28 +63,9 @@ type LocalDraft = {
 
 const AUTOSAVE_KEY = 'staffsmith:draft:v2'
 const DEFAULT_PROJECT_TITLE = 'Take Five - 1st Flute'
-const DEFAULT_NOTE_GENERATION_PROMPT = 'Create an original, non-infringing airy first-flute solo inspired only by the broad cool-jazz feel of "Take Five": modal color, off-kilter phrasing, and light syncopation, without quoting or closely imitating the melody. Output StaffScript notes notation only, in 4/4, at least 100 complete measures, with readable flute range, breath pauses, section labels, dynamics, slurs, cresc./dim., and occasional tasteful 8th/16th/32nd-note flourishes.'
 const LEGACY_PROJECT_TITLE = 'Untitled sketch'
-const LEGACY_NOTE_GENERATION_PROMPT = 'A flute solo for beginners, in the style of jethro tull jazz'
 const API_TIMEOUT_MS = 45_000
-const GENERATION_API_TIMEOUT_MS = 180_000
 const API_PREFLIGHT_TIMEOUT_MS = 3_000
-const GEMINI_STATUS_INTERVAL_MS = 60 * 60 * 1000
-
-function buildIdeaGenerationPrompt(mode: InputMode, prompt: string) {
-  const sharedBrief = 'Stay faithful to the requested music: preserve the requested mood, style traits, length, form, difficulty, and musical role. If an instrument is mentioned, optimize the result for that instrument with idiomatic range, breathing/resonance, articulation, and phrase lengths.'
-
-  if (mode === 'chords') {
-    return `Generate StaffScript chords mode notation from this text. The Chords tab is active, so generatedInput must be chord-mode StaffScript only: use @mode=chords when using headers, lead-sheet chord symbols such as C, Cm, Cmaj7, Am7, D7, F#dim, Bbmaj7, Caug, Csus, Csus2, Csus4, and Cadd9, and no note pitches, octave numbers, note durations, rests, or slur parentheses. Use only documented StaffScript v0.1 syntax. Prefer modern StaffScript: @version=0.1, @mode=chords, @clef when an instrument implies treble/violin, bass, alto, or tenor, @key for the requested key signature, @time for the requested meter, @tempo, section blocks such as section intro { ... }, motifs or repeat blocks when repetition helps, dynamics, expressions, hairpins, and bracketed performance text. Keep each measure to four or fewer chord symbols. For long requests, build phrase-length progressions with clear sections, coherent harmonic rhythm, cadences, and returns instead of a tiny loop. ${sharedBrief} If the request references a copyrighted song or jazz standard, write an original non-infringing harmonic sketch inspired only by broad traits and do not closely recreate the source progression.\n\n${prompt}`
-  }
-
-  return `Generate StaffScript notes mode notation from this text. Use only documented StaffScript v0.1 syntax. Prefer modern StaffScript: @version=0.1, @mode=notes, @clef when an instrument implies treble/violin, bass, alto, or tenor, @key for the requested key signature, @time for the requested meter, @tempo, @dur when useful, section blocks such as section intro { ... }, motifs when repetition helps, repeat blocks, spaced slur parentheses, dynamics, hairpins, chromatic pitches, wider contours, and bracketed performance text. First priority is strong note choice and intentional rests/pauses; markings are secondary. If the user asks for a full piece, complete composition, beginning-to-end composition, or long solo, do not return a tiny sketch: aim for at least 24 complete measures, use 48-96 measures when the prompt invites something expansive, and target 100-120 complete measures in the active or requested time signature when the prompt explicitly asks for around 100 measures or a five-minute piece. Treat phrases like "up to 8096 notes" as permission to be generous within the response budget, not as a reason to stay short. The result should feel professionally engraved: balanced 4- or 8-measure phrase groups, section blocks, readable breath pauses, clean beat grouping, and fast passages that sit inside the beat. Prefer compact complete measures, insert | before a measure would overflow, and use explicit rests or pauses for missing beats. Supported durations are w, h, q, 8, 16, and 32. Use fast 16/32 material as featured freestyle segments, ornaments, pickups, transitions, and phrase peaks, not as unreadable filler. ${sharedBrief} If the request references a copyrighted song or jazz standard, write an original non-infringing variation inspired only by broad traits and do not quote or closely recreate the melody.\n\n${prompt}`
-}
-
-type GeminiUiStatus = GeminiStatusResponse & {
-  state: 'checking' | 'available' | 'unavailable'
-}
-
 type AppView = 'workspace' | 'help' | 'changelog' | 'about'
 
 type StudioToneAccent = 'a' | 'b' | 'c' | 'd' | 'e' | 'f' | 'g' | 'neutral'
@@ -101,12 +74,6 @@ type StudioToneTag = {
   key: string
   label: string
   accent: StudioToneAccent
-}
-
-type StudioInsightTag = {
-  key: string
-  label: string
-  tone: 'warm' | 'cool' | 'growth' | 'neutral'
 }
 
 const NOTE_ACCENT_BY_STEP: Record<NotePitch['step'], StudioToneAccent> = {
@@ -118,12 +85,6 @@ const NOTE_ACCENT_BY_STEP: Record<NotePitch['step'], StudioToneAccent> = {
   F: 'f',
   G: 'g',
 }
-
-const INSIGHT_TONE_RULES = [
-  { pattern: /(dynamic|crescendo|diminuendo|accent|mf|ff|pp|volume|shape)/i, tone: 'warm' as const },
-  { pattern: /(range|register|playable|breath|octave|melody|line|phrase)/i, tone: 'cool' as const },
-  { pattern: /(key|tonic|dominant|cadence|chord|harmony|voicing|color)/i, tone: 'growth' as const },
-]
 
 function formatPitchClass(pitch: NotePitch) {
   if (pitch.alter === 1) {
@@ -159,7 +120,7 @@ function createToneTag(label: string): StudioToneTag {
   }
 }
 
-function getStudioPalette(score: Score | null, analysis: ComposerAssistResult | null) {
+function getStudioPalette(score: Score | null) {
   const toneMap = new Map<string, StudioToneTag>()
   const harmonyMap = new Map<string, StudioToneTag>()
 
@@ -179,10 +140,6 @@ function getStudioPalette(score: Score | null, analysis: ComposerAssistResult | 
     }
 
     harmonyMap.set(normalized, createToneTag(normalized))
-  }
-
-  if (analysis?.keyCenter) {
-    addTone(analysis.keyCenter)
   }
 
   if (score) {
@@ -209,22 +166,6 @@ function getStudioPalette(score: Score | null, analysis: ComposerAssistResult | 
     toneTags: [...toneMap.values()].slice(0, 10),
     harmonyTags: [...harmonyMap.values()].slice(0, 6),
   }
-}
-
-function getStudioInsightTags(analysis: ComposerAssistResult | null) {
-  if (!analysis) {
-    return []
-  }
-
-  return analysis.notes
-    .map((entry) => entry.trim())
-    .filter(Boolean)
-    .slice(0, 6)
-    .map((label) => ({
-      key: label,
-      label,
-      tone: INSIGHT_TONE_RULES.find((rule) => rule.pattern.test(label))?.tone ?? 'neutral',
-    }) satisfies StudioInsightTag)
 }
 
 function formatModeLabel(mode: InputMode) {
@@ -324,7 +265,7 @@ async function fetchJson<T>(url: string, init: RequestInit, fallbackMessage: str
     return body
   } catch (error) {
     if (error instanceof DOMException && error.name === 'AbortError') {
-      throw new Error(`${fallbackMessage} timed out after ${Math.round(timeoutMs / 1000)} seconds. Long AI generations can take a while; try again, or shorten the requested length. In local development, run pnpm dev:full so the API route is available.`)
+      throw new Error(`${fallbackMessage} timed out after ${Math.round(timeoutMs / 1000)} seconds. In local development, run pnpm dev:full so the API route is available.`)
     }
 
     throw error
@@ -427,7 +368,6 @@ function loadLocalDraft(): LocalDraft | null {
     }
 
     const draftProjectTitle = typeof draft.projectTitle === 'string' ? draft.projectTitle.trim() : ''
-    const draftNoteGenerationPrompt = typeof draft.noteGenerationPrompt === 'string' ? draft.noteGenerationPrompt.trim() : ''
 
     return {
       projectId: typeof draft.projectId === 'string' ? draft.projectId : null,
@@ -436,10 +376,6 @@ function loadLocalDraft(): LocalDraft | null {
         : DEFAULT_PROJECT_TITLE,
       mode: draft.mode,
       input: draft.input.includes('[object Object]') ? initialExample.input : draft.input,
-      assistantPrompt: typeof draft.assistantPrompt === 'string' ? draft.assistantPrompt : '',
-      noteGenerationPrompt: draftNoteGenerationPrompt && draftNoteGenerationPrompt !== LEGACY_NOTE_GENERATION_PROMPT
-        ? draft.noteGenerationPrompt as string
-        : DEFAULT_NOTE_GENERATION_PROMPT,
       partLayoutPresetId: normalizePartLayoutPresetId(draft.partLayoutPresetId),
       advancedLayoutSettings: normalizeAdvancedLayoutSettings(draft.advancedLayoutSettings),
       analysis: draft.analysis ?? null,
@@ -477,14 +413,6 @@ function normalizeAdvancedLayoutSettings(value: unknown): AdvancedPartLayoutSett
   }
 }
 
-const initialGeminiStatus: GeminiUiStatus = {
-  available: false,
-  checkedAt: '',
-  message: 'Checking Gemini...',
-  model: 'gemini-3.1-flash-lite-preview',
-  state: 'checking',
-}
-
 export function App() {
   const [initialDraft] = useState<LocalDraft | null>(() => loadLocalDraft())
   const [state, setState] = useState<RenderState>(() => renderInput(
@@ -498,8 +426,6 @@ export function App() {
   const [projectId, setProjectId] = useState<string | null>(initialDraft?.projectId ?? null)
   const [projectTitle, setProjectTitle] = useState(initialDraft?.projectTitle ?? DEFAULT_PROJECT_TITLE)
   const [projects, setProjects] = useState<SavedProject[]>([])
-  const [assistantPrompt, setAssistantPrompt] = useState(initialDraft?.assistantPrompt ?? '')
-  const [noteGenerationPrompt, setNoteGenerationPrompt] = useState(initialDraft?.noteGenerationPrompt ?? DEFAULT_NOTE_GENERATION_PROMPT)
   const [partLayoutPresetId, setPartLayoutPresetId] = useState<PartLayoutPresetId>(
     initialDraft?.partLayoutPresetId ?? DEFAULT_PART_LAYOUT_PRESET,
   )
@@ -507,20 +433,15 @@ export function App() {
     initialDraft?.advancedLayoutSettings ?? DEFAULT_ADVANCED_PART_LAYOUT_SETTINGS,
   )
   const [analysis, setAnalysis] = useState<ComposerAssistResult | null>(initialDraft?.analysis ?? null)
-  const [isAssisting, setIsAssisting] = useState(false)
-  const [isGeneratingNotes, setIsGeneratingNotes] = useState(false)
   const [isSaving, setIsSaving] = useState(false)
   const [isInspectorOpen, setIsInspectorOpen] = useState(false)
-  const [geminiStatus, setGeminiStatus] = useState<GeminiUiStatus>(initialGeminiStatus)
   const [serverMessage, setServerMessage] = useState<string | null>(null)
-  const [noteGenerationMessage, setNoteGenerationMessage] = useState<string | null>(null)
 
   const activeScore = state.parseResult.ok ? state.parseResult.value : null
   const warnings = state.parseResult.warnings
   const errors = state.parseResult.errors
   const insights = useMemo(() => getScoreInsights(activeScore), [activeScore])
-  const studioPalette = useMemo(() => getStudioPalette(activeScore, analysis), [activeScore, analysis])
-  const studioInsightTags = useMemo(() => getStudioInsightTags(analysis), [analysis])
+  const studioPalette = useMemo(() => getStudioPalette(activeScore), [activeScore])
 
   useEffect(() => {
     const handleHashChange = () => setView(getCurrentView())
@@ -530,66 +451,11 @@ export function App() {
   }, [])
 
   useEffect(() => {
-    let isMounted = true
-
-    const refreshGeminiStatus = async () => {
-      setGeminiStatus((current) => ({
-        ...current,
-        message: current.checkedAt ? 'Refreshing Gemini status...' : 'Checking Gemini...',
-        state: 'checking',
-      }))
-
-      try {
-        const response = await fetch('/api/gemini-status', {
-          headers: { Accept: 'application/json' },
-        })
-        const contentType = response.headers.get('content-type') ?? ''
-
-        if (!contentType.includes('application/json')) {
-          throw new Error('Gemini status API is not running. In local development, use pnpm dev:full.')
-        }
-
-        const body = await response.json() as GeminiStatusResponse & ApiErrorResponse
-        if (!response.ok) {
-          throw new Error(getApiErrorMessage(body, 'Gemini status check failed.'))
-        }
-
-        if (isMounted) {
-          setGeminiStatus({
-            ...body,
-            state: body.available ? 'available' : 'unavailable',
-          })
-        }
-      } catch (error) {
-        if (isMounted) {
-          setGeminiStatus({
-            available: false,
-            checkedAt: new Date().toISOString(),
-            message: getErrorMessage(error, 'Gemini status check failed.'),
-            model: 'gemini-3.1-flash-lite-preview',
-            state: 'unavailable',
-          })
-        }
-      }
-    }
-
-    void refreshGeminiStatus()
-    const intervalId = window.setInterval(refreshGeminiStatus, GEMINI_STATUS_INTERVAL_MS)
-
-    return () => {
-      isMounted = false
-      window.clearInterval(intervalId)
-    }
-  }, [])
-
-  useEffect(() => {
     const draft: LocalDraft = {
       projectId,
       projectTitle,
       mode: state.mode,
       input: state.input,
-      assistantPrompt,
-      noteGenerationPrompt,
       partLayoutPresetId,
       advancedLayoutSettings,
       analysis,
@@ -599,8 +465,6 @@ export function App() {
   }, [
     advancedLayoutSettings,
     analysis,
-    assistantPrompt,
-    noteGenerationPrompt,
     partLayoutPresetId,
     projectId,
     projectTitle,
@@ -643,36 +507,6 @@ export function App() {
     }
 
     updateDraft(example.mode, example.input)
-  }
-
-  const runAssist = async (task: 'analyze' | 'generate') => {
-    setIsAssisting(true)
-    setServerMessage(null)
-
-    try {
-      const body = await fetchJson<{ result?: ComposerAssistResult }>('/api/composer-assist', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          task,
-          mode: state.mode,
-          input: state.input,
-          prompt: assistantPrompt,
-        }),
-      }, 'Composer assistant failed.', task === 'generate' ? GENERATION_API_TIMEOUT_MS : API_TIMEOUT_MS)
-
-      if (!body.result) {
-        throw new Error('Composer assistant failed.')
-      }
-      setAnalysis(body.result)
-      if (task === 'generate') {
-        updateDraft(body.result.suggestedMode, body.result.generatedInput)
-      }
-    } catch (error) {
-      setServerMessage(getErrorMessage(error, 'Composer assistant failed.'))
-    } finally {
-      setIsAssisting(false)
-    }
   }
 
   const saveCurrentProject = async () => {
@@ -736,52 +570,9 @@ export function App() {
   const newSketch = () => {
     setProjectId(null)
     setProjectTitle(DEFAULT_PROJECT_TITLE)
-    setAssistantPrompt('')
-    setNoteGenerationPrompt(DEFAULT_NOTE_GENERATION_PROMPT)
     setAnalysis(null)
     updateDraft(initialExample.mode, initialExample.input)
     setServerMessage('New sketch ready.')
-  }
-
-  const generateNotesFromText = async () => {
-    const prompt = noteGenerationPrompt.trim()
-    if (!prompt) {
-      setNoteGenerationMessage('Describe the music you want first.')
-      return
-    }
-
-    const generationMode = state.mode
-    const generationLabel = generationMode === 'chords' ? 'chord' : 'note'
-    const generationFailureMessage = generationMode === 'chords' ? 'Chord generation failed.' : 'Note generation failed.'
-
-    setIsGeneratingNotes(true)
-    setServerMessage(null)
-    setNoteGenerationMessage(`Generating StaffScript ${generationLabel} syntax...`)
-
-    try {
-      const body = await fetchJson<{ result?: ComposerAssistResult }>('/api/composer-assist', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          task: 'generate',
-          mode: generationMode,
-          input: state.input,
-          prompt: buildIdeaGenerationPrompt(generationMode, prompt),
-        }),
-      }, generationFailureMessage, GENERATION_API_TIMEOUT_MS)
-
-      if (!body.result) {
-        throw new Error(generationFailureMessage)
-      }
-      setAnalysis(body.result)
-      updateDraft(body.result.suggestedMode, body.result.generatedInput)
-      setNoteGenerationMessage(`Generated ${body.result.suggestedMode} from text.`)
-      setServerMessage(`Generated ${body.result.suggestedMode} from text.`)
-    } catch (error) {
-      setNoteGenerationMessage(getErrorMessage(error, generationFailureMessage))
-    } finally {
-      setIsGeneratingNotes(false)
-    }
   }
 
   const exportProject = () => {
@@ -887,15 +678,6 @@ export function App() {
           </a>
         </nav>
         <div className="workspace-metrics" aria-label="Current score summary">
-          <span
-            className={`service-light service-light--${geminiStatus.state}`}
-            title={`${geminiStatus.message}${geminiStatus.latencyMs ? ` (${geminiStatus.latencyMs} ms)` : ''}`}
-          >
-            {geminiStatus.state === 'checking'
-              ? <LoaderCircle size={15} aria-hidden="true" />
-              : <Computer size={15} aria-hidden="true" />}
-            API
-          </span>
           <span title="StaffScript mode">
             <Music2 size={15} aria-hidden="true" />
             {state.mode === 'notes' ? 'Notes' : 'Chords'}
@@ -949,38 +731,6 @@ export function App() {
 
           <SectionCard title="Sketch Workshop" className="ai-studio-card">
             <div className="ai-studio-section">
-              <span className="ai-studio-label">Draft from idea</span>
-              <label className="visually-hidden" htmlFor="note-generation-prompt">Text idea</label>
-              <textarea
-                id="note-generation-prompt"
-                className="generation-textarea"
-                rows={2}
-                value={noteGenerationPrompt}
-                onChange={(event) => {
-                  setNoteGenerationPrompt(event.target.value)
-                  setNoteGenerationMessage(null)
-                }}
-                placeholder="Beginner flute solo, folk-jazz color, gentle crescendo."
-              />
-              <div className="studio-actions">
-                <button
-                  type="button"
-                  className="subtle-button"
-                  onClick={generateNotesFromText}
-                  disabled={isGeneratingNotes}
-                >
-                  <ArrowRight size={16} aria-hidden="true" />
-                  {isGeneratingNotes ? 'Generating...' : 'Generate'}
-                </button>
-                <a className="inline-help-link" href="#/help">
-                  <CircleHelp size={16} aria-hidden="true" />
-                  Help
-                </a>
-              </div>
-              {noteGenerationMessage ? <p className="studio-status-message">{noteGenerationMessage}</p> : null}
-            </div>
-
-            <div className="ai-studio-section">
               <span className="ai-studio-label">Shape &amp; inspect</span>
 
               {studioPalette.toneTags.length > 0 ? (
@@ -989,11 +739,6 @@ export function App() {
                     <span className="studio-signal-pill">{formatModeLabel(state.mode)}</span>
                     <span className="studio-signal-pill studio-signal-pill--muted">{insights.density}</span>
                     <span className="studio-signal-pill studio-signal-pill--muted">{insights.pitchRange}</span>
-                    {analysis ? (
-                      <span className={`studio-signal-pill studio-signal-pill--tone studio-tone-tag--${getToneAccent(analysis.keyCenter)}`}>
-                        {analysis.keyCenter}
-                      </span>
-                    ) : null}
                   </div>
                   <div className="studio-tag-deck" aria-label="Tonal palette">
                     {studioPalette.toneTags.map((tag) => (
@@ -1014,24 +759,7 @@ export function App() {
                 </div>
               ) : null}
 
-              <label className="visually-hidden" htmlFor="assistant-prompt">Direction</label>
-              <textarea
-                id="assistant-prompt"
-                className="assistant-textarea"
-                rows={2}
-                value={assistantPrompt}
-                onChange={(event) => setAssistantPrompt(event.target.value)}
-                placeholder="Ask for a folk-rock variation, a clearer key center, or a four-bar continuation."
-              />
               <div className="studio-actions studio-actions--smart">
-                <button type="button" className="secondary-button" onClick={() => runAssist('analyze')} disabled={isAssisting}>
-                  <Search size={16} aria-hidden="true" />
-                  Analyze
-                </button>
-                <button type="button" className="secondary-button" onClick={() => runAssist('generate')} disabled={isAssisting}>
-                  <Sparkles size={16} aria-hidden="true" />
-                  Idea
-                </button>
                 <button type="button" className="secondary-button" onClick={saveCurrentProject} disabled={isSaving}>
                   <Save size={16} aria-hidden="true" />
                   Save
@@ -1043,27 +771,7 @@ export function App() {
               </div>
             </div>
 
-            {(analysis || serverMessage) ? (
-              <div className="ai-studio-section ai-studio-section--results">
-                {serverMessage ? <p className="studio-status-message">{serverMessage}</p> : null}
-                {analysis ? (
-                  <>
-                    <p className="studio-summary">
-                      <strong>{analysis.keyCenter}</strong> {analysis.summary}
-                    </p>
-                    {studioInsightTags.length > 0 ? (
-                      <div className="studio-insight-tags">
-                        {studioInsightTags.map((tag) => (
-                          <span key={tag.key} className={`studio-insight-tag studio-insight-tag--${tag.tone}`}>
-                            {tag.label}
-                          </span>
-                        ))}
-                      </div>
-                    ) : null}
-                  </>
-                ) : null}
-              </div>
-            ) : null}
+            {serverMessage ? <p className="studio-status-message">{serverMessage}</p> : null}
 
             {projects.length > 0 ? (
               <div className="project-list project-list--studio" aria-label="Recent saved projects">

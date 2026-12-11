@@ -30,8 +30,8 @@ When syntax changes, update these together:
 - Keep durations to `w`, `h`, `q`, `8`, `16`, and `32` unless explicitly expanding the language.
 - Keep chord mode to the documented subset before attempting full jazz harmony.
 - Prefer graceful degradation in MusicXML over parser crashes.
-- Keep AI-generated notation readable: complete measures, clear bars, intentional rests, and section structure.
+- Keep notation readable: complete measures, clear bars, intentional rests, and section structure.
 
 ## Future Goals
 
-Planned directions include MIDI export, MusicXML polish, relative pitch, humanization, DAW export, AI-assisted composition, multi-track arrangements, richer articulations, and stronger project export/import workflows.
+Planned directions include MIDI export, MusicXML polish, relative pitch, humanization, DAW export, multi-track arrangements, richer articulations, and stronger project export/import workflows.

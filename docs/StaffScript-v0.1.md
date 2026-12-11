@@ -1,6 +1,6 @@
 # StaffScript v0.1
 
-StaffScript is StaffSmith's official readable text notation language. It is designed for quick human entry, stable parser tests, MusicXML export, and future AI-assisted composition. Preferred file extension: `.staff`; `.staff.txt` is fine for examples and plain-text sharing.
+StaffScript is StaffSmith's official readable text notation language. It is designed for quick human entry, stable parser tests, MusicXML export. Preferred file extension: `.staff`; `.staff.txt` is fine for examples and plain-text sharing.
 
 ## Quick Example
 
@@ -192,4 +192,4 @@ separator      := "," | "|"
 
 ## Roadmap
 
-Future StaffScript work may add MIDI export, MusicXML polish, relative pitch, richer articulation export, humanization, DAW export, AI-assisted composition, multi-track arrangements, and better project/sample synchronization.
+Future StaffScript work may add MIDI export, MusicXML polish, relative pitch, richer articulation export, humanization, DAW export, multi-track arrangements, and better project/sample synchronization.

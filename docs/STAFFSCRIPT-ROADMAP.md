@@ -22,4 +22,3 @@
 - Multi-track and multi-instrument arrangements.
 - DAW export experiments.
 - Humanization controls.
-- AI-assisted composition workflows that can reason over motifs, form, and variation.

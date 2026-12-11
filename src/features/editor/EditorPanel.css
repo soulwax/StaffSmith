@@ -298,6 +298,13 @@
   font-weight: 600;
 }
 
+.editor-input-area {
+  display: flex;
+  position: relative;
+  flex: 1 1 clamp(10rem, 34dvh, 26rem);
+  min-height: clamp(10rem, 24dvh, 26rem);
+}
+
 .editor-textarea {
   width: 100%;
   flex: 1 1 clamp(10rem, 34dvh, 26rem);
@@ -427,4 +434,54 @@
   .staffscript-snippet-strip button {
     flex: 1 1 82px;
   }
+}
+
+.completion-panel {
+  position: absolute;
+  z-index: 1;
+  top: 8px;
+  right: 8px;
+  width: min(58%, 22rem);
+  max-height: calc(100% - 16px);
+  overflow: auto;
+  border: 1px solid rgba(28, 126, 152, 0.3);
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 8px 20px rgba(36, 103, 122, 0.12);
+  overflow: hidden;
+}
+
+.completion-panel__header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+  padding: 5px 9px;
+  color: #40515e;
+  background: #edf8f8;
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+.completion-panel__header span { font-weight: 400; }
+.completion-list { position: relative; max-height: 150px; overflow-y: auto; }
+.completion-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 30px;
+  padding: 4px 9px;
+  color: #263b45;
+  cursor: pointer;
+  font-size: 0.75rem;
+}
+.completion-option.is-active { background: #dceff0; }
+.completion-option code { font-weight: 700; }
+.completion-option span { color: #536873; text-align: right; overflow-wrap: anywhere; }
+.completion-help { margin: 0; color: #536873; font-size: 0.7rem; }
+
+@media (max-width: 700px) {
+  .editor-input-area { min-height: 260px; }
+  .completion-panel { width: min(70%, 22rem); }
 }

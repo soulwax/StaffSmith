@@ -1,6 +1,6 @@
 # StaffSmith
 
-StaffSmith is a local-first MVP web app and the first official implementation of StaffScript, a readable text-based notation language for notes, chords, expressions, sections, dynamics, repetition, and future AI-assisted composition. It uses a pure TypeScript parsing pipeline, normalizes input into an internal score model, converts that model into MusicXML, and renders the result with OpenSheetMusicDisplay.
+StaffSmith is a local-first MVP web app and the first official implementation of StaffScript, a readable text-based notation language for notes, chords, expressions, sections, dynamics, repetition. It uses a pure TypeScript parsing pipeline, normalizes input into an internal score model, converts that model into MusicXML, and renders the result with OpenSheetMusicDisplay.
 
 ## Setup
 
@@ -9,7 +9,7 @@ pnpm install
 pnpm dev
 ```
 
-Use `pnpm dev` for the browser-only Vite surface. Use `pnpm dev:full` when you need the Vercel API routes for persistence or Gemini assistance.
+Use `pnpm dev` for the browser-only Vite surface. Use `pnpm dev:full` when you need the Vercel API routes for persistence.
 
 For a production build:
 
@@ -28,14 +28,12 @@ This repo is configured for Vercel as a Vite static app:
 
 Required server environment variables:
 
-- `GEMINI_API_KEY`: used only by `/api/composer-assist`
 - `DATABASE_URL`: pooled Neon Postgres URL for runtime queries
 - `DATABASE_URL_UNPOOLED`: direct Neon Postgres URL for schema setup
 
 Do not expose these with a `VITE_` prefix. Add them to the Vercel project as encrypted environment variables:
 
 ```bash
-pnpm dlx vercel@latest env add GEMINI_API_KEY
 pnpm dlx vercel@latest env add DATABASE_URL
 pnpm dlx vercel@latest env add DATABASE_URL_UNPOOLED
 ```
@@ -231,4 +229,3 @@ The parser layer is intentionally independent from OpenSheetMusicDisplay. `music
 - audio playback
 - transposition tools
 - MusicXML polish
-- AI-assisted composition over StaffScript sections and motifs

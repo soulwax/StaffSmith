@@ -2,6 +2,16 @@
 
 All notable StaffSmith changes will be documented in this file.
 
+## Unreleased
+
+### Added
+
+- StaffScript editor suggestions for directives, notation, common patterns, and defined motifs and sections.
+
+### Removed
+
+- Removed AI composer assistance, text-to-notation generation, and Gemini integration.
+
 ## 0.1.3 - 2026-04-29 - Expressive Durations
 
 ### Added

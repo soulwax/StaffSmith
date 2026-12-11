@@ -1,14 +1,5 @@
 import type { InputMode, Score } from '../music/model/types'
 
-export type ComposerAssistTask = 'analyze' | 'generate'
-
-export type ComposerAssistRequest = {
-  task: ComposerAssistTask
-  mode: InputMode
-  input: string
-  prompt?: string
-}
-
 export type ComposerAssistResult = {
   summary: string
   keyCenter: string
@@ -41,14 +32,6 @@ export type SaveProjectRequest = {
 
 export type ProjectListResponse = {
   projects: SavedProject[]
-}
-
-export type GeminiStatusResponse = {
-  available: boolean
-  checkedAt: string
-  latencyMs?: number
-  message: string
-  model: string
 }
 
 export type ApiErrorResponse = {
