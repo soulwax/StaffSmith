@@ -11,6 +11,7 @@ import './mellow-theme.css'
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <App />
-    <Analytics />
+    {/* Vercel serves /_vercel/insights/script.js only for projects with Web Analytics enabled, so skip it in local dev. */}
+    {import.meta.env.PROD ? <Analytics /> : null}
   </StrictMode>,
 )
