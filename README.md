@@ -124,7 +124,7 @@ Accepted syntax:
 - smooth slurs/bows: spaced parentheses around notes, for example `( C4 q, D4 q )`
 - the Composer board inserts barlines automatically when a note/rest would overflow the active time signature or complete a measure
 - dynamics: `pp`, `p`, `mp`, `mf`, `f`, `ff`
-- expression words: `dolce`, `legato`, `staccato`, `tenuto`, `cantabile`, `espressivo`, `rit.`, `accel.`, `a-tempo`, `tempo`
+- expression words: `dolce`, `legato`, `staccato`, `tenuto`, `cantabile`, `espressivo`, `rit.`, `accel.`, `a-tempo`, `tempo`, plus orchestral terms such as `arco`, `pizzicato`, `col-legno`, `sul-ponticello`, `flutter`, `sforzando`, `glissando`, and `divisi`
 - custom expression text: `[like_this]`
 - volume changes: `<`, `cresc`, or `cresc.`, and `>`, `dim`, `dim.`, `decresc`, `decresc.`, or `diminuendo`
 - sections: `section intro { D5 q, F5 q, A5 h }`

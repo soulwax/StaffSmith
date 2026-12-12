@@ -33,7 +33,12 @@ const DURATIONS: Array<{ label: string, short: string, value: DurationSymbol }> 
   { label: 'Thirty-second note', short: '1/32', value: '32' },
 ]
 const DYNAMICS = ['pp', 'p', 'mp', 'mf', 'f', 'ff'] as const
-const EXPRESSIONS = ['dolce', 'legato', 'staccato', 'tenuto', 'cantabile', 'espressivo', 'rit.', 'accel.'] as const
+const EXPRESSION_GROUPS = [
+  { label: 'General', values: ['dolce', 'legato', 'staccato', 'staccatissimo', 'tenuto', 'cantabile', 'espressivo', 'sostenuto', 'marcato', 'maestoso', 'agitato', 'leggiero', 'pesante', 'rit.', 'accel.'] },
+  { label: 'Strings', values: ['arco', 'pizzicato', 'col-legno', 'sul-ponticello', 'sul-tasto', 'con-sordino', 'senza-sordino', 'spiccato', 'tremolo', 'divisi', 'unison'] },
+  { label: 'Winds & brass', values: ['flutter', 'sforzando', 'martellato', 'lip-trill'] },
+  { label: 'Harp, keys & percussion', values: ['glissando', 'roll', 'secco'] },
+] as const
 const REST_FILL_DURATIONS: DurationSymbol[] = ['w', 'h', 'q', '8', '16', '32']
 const STAFFSCRIPT_SNIPPETS = [
   { label: 'Header', value: '@version=0.1\n@title="Take Five - 1st Flute"\n@instrument=flute\n@clef=treble\n@tempo=120\n@time=4/4\n@key=Dm\n@dur=q\n\n' },
@@ -471,7 +476,11 @@ export function EditorPanel({
                 onChange={(event) => { if (event.target.value) insertToken(event.target.value) }}
               >
                 <option value="">Choose…</option>
-                {EXPRESSIONS.map((expression) => <option key={expression} value={expression}>{expression}</option>)}
+                {EXPRESSION_GROUPS.map((group) => (
+                  <optgroup key={group.label} label={group.label}>
+                    {group.values.map((expression) => <option key={expression} value={expression}>{expression.replaceAll('-', ' ')}</option>)}
+                  </optgroup>
+                ))}
               </select>
             </div>
           </div>

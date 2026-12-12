@@ -15,6 +15,37 @@ const EXPRESSION_WORDS = new Map([
   ['accel.', 'accel.'],
   ['a-tempo', 'a tempo'],
   ['tempo', 'a tempo'],
+  // General character and articulation
+  ['sostenuto', 'sostenuto'],
+  ['staccatissimo', 'staccatissimo'],
+  ['marcato', 'marcato'],
+  ['maestoso', 'maestoso'],
+  ['agitato', 'agitato'],
+  ['leggiero', 'leggiero'],
+  ['pesante', 'pesante'],
+  ['divisi', 'divisi'],
+  ['unison', 'unison'],
+  // Strings
+  ['arco', 'arco'],
+  ['pizzicato', 'pizzicato'],
+  ['pizz', 'pizz.'],
+  ['col-legno', 'col legno'],
+  ['sul-ponticello', 'sul ponticello'],
+  ['sul-tasto', 'sul tasto'],
+  ['con-sordino', 'con sordino'],
+  ['senza-sordino', 'senza sordino'],
+  ['spiccato', 'spiccato'],
+  ['tremolo', 'tremolo'],
+  // Winds and brass
+  ['flutter', 'flutter'],
+  ['sforzando', 'sforzando'],
+  ['martellato', 'martellato'],
+  ['lip-trill', 'lip trill'],
+  // Harp, keys and percussion
+  ['glissando', 'glissando'],
+  ['gliss', 'glissando'],
+  ['roll', 'roll'],
+  ['secco', 'secco'],
 ])
 
 const CRESCENDO_WORDS = new Set(['<', 'cresc', 'cresc.', 'crescendo'])

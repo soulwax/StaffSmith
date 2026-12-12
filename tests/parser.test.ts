@@ -3,6 +3,23 @@ import { isRhythmicEvent } from '../src/music/model/types'
 import { parseScoreInput } from '../src/music/parser'
 
 describe('StaffSmith parser', () => {
+  it('parses orchestral expression words, with hyphens standing in for spaces', () => {
+    const result = parseScoreInput(
+      'notes',
+      'arco C4 q, sul-ponticello E4 q, flutter G4 h | pizzicato C5 q, col-legno D5 q',
+    )
+
+    expect(result.ok).toBe(true)
+    expect(result.errors).toEqual([])
+
+    const texts = result.value.measures.flatMap((measure) =>
+      measure.events
+        .filter((event) => event.kind === 'direction' && event.directionKind === 'expression')
+        .map((event) => event.text),
+    )
+    expect(texts).toEqual(['arco', 'sul ponticello', 'flutter', 'pizzicato', 'col legno'])
+  })
+
   it('parses compact note notation with dynamics, expression text, and hairpins', () => {
     const result = parseScoreInput(
       'notes',

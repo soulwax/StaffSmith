@@ -7,6 +7,8 @@ All notable StaffSmith changes will be documented in this file.
 ### Added
 
 - StaffScript editor suggestions for directives, notation, common patterns, and defined motifs and sections.
+- Orchestral expression words for strings, winds and brass, and harp, keys and percussion, grouped in the editor's expression menu.
+- More general expression words: `sostenuto`, `staccatissimo`, `marcato`, `maestoso`, `agitato`, `leggiero`, `pesante`.
 
 ### Removed
 
