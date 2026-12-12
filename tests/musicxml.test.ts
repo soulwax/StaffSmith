@@ -57,8 +57,8 @@ describe('MusicXML export', () => {
     expect(xml).toContain('<measure number="7">\n      <print new-system="yes" />')
   })
 
-  it('targets thirteen systems per page for the orchestral solo preset', () => {
-    const input = Array.from({ length: 79 }, () => 'C4 w').join(' | ')
+  it('fits fourteen systems on the first page of the orchestral solo preset', () => {
+    const input = Array.from({ length: 100 }, () => 'C4 w').join(' | ')
     const result = parseScoreInput('notes', input)
     expect(result.ok).toBe(true)
 
@@ -67,11 +67,11 @@ describe('MusicXML export', () => {
       staffLabel: '',
     })
 
-    expect(xml).toContain('<measure number="79">\n      <print new-page="yes" />')
+    expect(xml).toContain('<measure number="85">\n      <print new-page="yes" />')
   })
 
   it('uses preset-specific page breaks for standard and children layouts', () => {
-    const input = Array.from({ length: 37 }, () => 'C4 w').join(' | ')
+    const input = Array.from({ length: 45 }, () => 'C4 w').join(' | ')
     const result = parseScoreInput('notes', input)
     expect(result.ok).toBe(true)
 
@@ -84,9 +84,9 @@ describe('MusicXML export', () => {
       staffLabel: '',
     })
 
-    expect(standardXml).toContain('<measure number="25">\n      <print new-page="yes" />')
-    expect(childrenXml).toContain('<measure number="13">\n      <print new-page="yes" />')
-    expect(childrenXml).toContain('<measure number="25">\n      <print new-page="yes" />')
+    // Standard: seven systems of four on the title page. Children: six systems of three per page.
+    expect(standardXml).toContain('<measure number="29">\n      <print new-page="yes" />')
+    expect(childrenXml).toContain('<measure number="19">\n      <print new-page="yes" />')
     expect(childrenXml).toContain('<measure number="37">\n      <print new-page="yes" />')
   })
 
@@ -167,12 +167,13 @@ describe('MusicXML export', () => {
   it('serializes explicit rests, capacity-aware page turns, and cue-sized notes for long silence', () => {
     const restRun = Array.from({ length: 13 }, () => 'R w').join(' | ')
     const opening = Array.from({ length: 12 }, () => 'C4 w').join(' | ')
-    const result = parseScoreInput('notes', `${opening} | ${restRun} | D4 w`)
+    const tail = Array.from({ length: 8 }, () => 'C4 w').join(' | ')
+    const result = parseScoreInput('notes', `${opening} | ${restRun} | ${tail}`)
     expect(result.ok).toBe(true)
 
     const xml = scoreToMusicXml(result.value)
 
-    expect(xml).toContain('<measure number="25">\n      <print new-page="yes" />')
+    expect(xml).toContain('<measure number="29">\n      <print new-page="yes" />')
     expect(xml).toContain('<measure number="13">\n      <print new-system="yes" />')
     expect(xml).toContain('<rest measure="yes" />')
     expect(xml).toContain('<cue />')
@@ -189,6 +190,31 @@ describe('MusicXML export', () => {
 
     expect(xml).toContain('<measure number="25">\n      <print new-page="yes" />')
     expect(xml).not.toContain('<measure number="33">\n      <print new-page="yes" />')
+  })
+})
+
+describe('page fill', () => {
+  it('gives a grand staff fewer systems per page than a single staff', () => {
+    const measures = Array.from({ length: 60 }, () => 'C5 w').join(' | ')
+    const single = parseScoreInput('notes', measures)
+    const grand = parseScoreInput('notes', `${measures}\nleft { ${Array.from({ length: 60 }, () => 'C3 w').join(' | ')} }`)
+    expect(single.errors).toEqual([])
+    expect(grand.errors).toEqual([])
+
+    const singleXml = scoreToMusicXml(single.value, { partLayoutPreset: 'standard-part', staffLabel: '' })
+    const grandXml = scoreToMusicXml(grand.value, { partLayoutPreset: 'standard-part', staffLabel: '' })
+
+    expect(singleXml).toContain('<measure number="29">\n      <print new-page="yes" />')
+    expect(grandXml).toContain('<measure number="17">\n      <print new-page="yes" />')
+  })
+
+  it('never leaves a final page holding a single lonely system', () => {
+    const input = Array.from({ length: 32 }, () => 'C5 w').join(' | ')
+    const result = parseScoreInput('notes', input)
+    const xml = scoreToMusicXml(result.value, { partLayoutPreset: 'standard-part', staffLabel: '' })
+
+    expect(xml).not.toContain('<measure number="29">\n      <print new-page="yes" />')
+    expect(xml).toContain('<measure number="25">\n      <print new-page="yes" />')
   })
 })
 

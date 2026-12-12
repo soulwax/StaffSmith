@@ -5,16 +5,28 @@ import { scoreToMusicXml } from '../src/music/musicxml/scoreToMusicXml'
 import { parseScoreInput } from '../src/music/parser'
 import { getMeasureCapacityUnits, sumMeasureUnits } from '../src/music/theory/duration'
 
+const EXPECTED: Record<string, { measures: number; instrument: string; fifths: number }> = {
+  'minuet-of-the-storm': { measures: 16, instrument: 'flute', fifths: 0 },
+  'lightning-on-the-sea': { measures: 32, instrument: 'piano', fifths: -5 },
+  'mist-over-the-water-garden': { measures: 48, instrument: 'flute', fifths: 2 },
+  'lantern-rain': { measures: 48, instrument: 'piano', fifths: -6 },
+}
+
 describe('bundled examples', () => {
-  it('contains the two requested pieces', () => {
-    expect(EXAMPLES.map((example) => example.label)).toEqual(['Minuet of the Storm', 'Lightning on the Sea'])
+  it('contains the bundled pieces', () => {
+    expect(EXAMPLES.map((example) => example.label)).toEqual([
+      'Minuet of the Storm',
+      'Lightning on the Sea',
+      'Mist Over the Water Garden',
+      'Lantern Rain',
+    ])
   })
 
   it.each(EXAMPLES)('$label parses as complete measures and exports its metadata', (example) => {
     const result = parseScoreInput(example.mode, example.input)
     expect(result.errors).toEqual([])
     expect(result.warnings).toEqual([])
-    expect(result.value.measures).toHaveLength(example.id === 'lightning-on-the-sea' ? 32 : 16)
+    expect(result.value.measures).toHaveLength(EXPECTED[example.id]?.measures)
     if (result.value.leftHand) {
       expect(result.value.leftHand).toHaveLength(result.value.measures.length)
     }
@@ -24,7 +36,7 @@ describe('bundled examples', () => {
     }
     const xml = scoreToMusicXml(result.value)
     expect(xml).toContain(`<work-title>${example.label}</work-title>`)
-    expect(xml).toContain(`<part-name>${example.id === 'minuet-of-the-storm' ? 'flute' : 'piano'}</part-name>`)
-    expect(xml).toContain(example.id === 'minuet-of-the-storm' ? '<fifths>0</fifths>' : '<fifths>-5</fifths>')
+    expect(xml).toContain(`<part-name>${EXPECTED[example.id]?.instrument}</part-name>`)
+    expect(xml).toContain(`<fifths>${EXPECTED[example.id]?.fifths}</fifths>`)
   })
 })

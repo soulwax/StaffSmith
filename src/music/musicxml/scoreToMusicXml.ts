@@ -176,18 +176,25 @@ function keyToFifths(key: string): number {
 function buildLayoutPlan(score: Score, options: ScoreSheetOptions): Map<number, MeasureLayoutPlan> {
   const plan = new Map<number, MeasureLayoutPlan>()
   const measuresPerSystem = clampInteger(options.measuresPerSystem, 1, 12)
-  // A grand staff is roughly 1.5x taller than a single staff, so fewer systems fit on a page.
-  const requestedSystemsPerPage = clampInteger(options.systemsPerPageTarget, 1, 13)
-  const systemsPerPage = score.leftHand ? Math.max(1, Math.floor(requestedSystemsPerPage * 2 / 3)) : requestedSystemsPerPage
-  const firstSystemShortfall = 0
+  const requestedSystemsPerPage = clampInteger(options.systemsPerPageTarget, 1, 16)
+  const preset = options.partLayoutPreset === 'advanced' ? undefined : getPartLayoutPreset(options.partLayoutPreset)
+  // A grand staff is roughly 1.5x taller than a single staff, so fewer systems fit on a page. Presets carry
+  // measured values; the Advanced layout falls back to two thirds of the requested count.
+  const systemsPerPage = score.leftHand
+    ? preset?.grandStaffSystemsPerPage ?? Math.max(1, Math.floor(requestedSystemsPerPage * 2 / 3))
+    : requestedSystemsPerPage
+  // The first page also holds the title block, so presets may give it fewer systems.
+  const firstPageSystems = score.leftHand
+    ? systemsPerPage
+    : Math.min(systemsPerPage, preset?.firstPageSystems ?? systemsPerPage)
   const measuresPerPage = measuresPerSystem * systemsPerPage
-  const pageBreaks = computePageBreaks(score, measuresPerPage, measuresPerPage - firstSystemShortfall)
+  const pageBreaks = computePageBreaks(score, measuresPerPage, measuresPerSystem * firstPageSystems, measuresPerSystem)
   const pageStarts = [0, ...[...pageBreaks].sort((a, b) => a - b)]
   const cueMeasures = computeCueMeasures(score)
 
   score.measures.forEach((_, index) => {
     const pageStart = pageStarts.filter((start) => start <= index).at(-1) ?? 0
-    const relative = index - pageStart + (pageStart === 0 ? firstSystemShortfall : 0)
+    const relative = index - pageStart
     const newSystem = index > pageStart && relative % measuresPerSystem === 0
     const newPage = pageBreaks.has(index)
     const cuePitch = cueMeasures.get(index)
@@ -204,7 +211,12 @@ function buildLayoutPlan(score: Score, options: ScoreSheetOptions): Map<number, 
   return plan
 }
 
-function computePageBreaks(score: Score, measuresPerPage: number, firstPageMeasures = measuresPerPage): Set<number> {
+function computePageBreaks(
+  score: Score,
+  measuresPerPage: number,
+  firstPageMeasures = measuresPerPage,
+  measuresPerSystem = measuresPerPage,
+): Set<number> {
   const breaks = new Set<number>()
   let target = firstPageMeasures
   let previousBreak = 0
@@ -223,6 +235,24 @@ function computePageBreaks(score: Score, measuresPerPage: number, firstPageMeasu
     target = previousBreak + measuresPerPage
   }
 
+  return avoidOrphanSystemPage(breaks, score.measures.length, measuresPerSystem)
+}
+
+/** Avoids a final page holding a single lonely system by moving the last page break one system earlier. */
+function avoidOrphanSystemPage(breaks: Set<number>, measureCount: number, measuresPerSystem: number): Set<number> {
+  const sorted = [...breaks].sort((a, b) => a - b)
+  const lastBreak = sorted.at(-1)
+  if (lastBreak === undefined || measureCount - lastBreak > measuresPerSystem) {
+    return breaks
+  }
+
+  const previousBreak = sorted.at(-2) ?? 0
+  if (lastBreak - previousBreak <= measuresPerSystem * 2) {
+    return breaks
+  }
+
+  breaks.delete(lastBreak)
+  breaks.add(lastBreak - measuresPerSystem)
   return breaks
 }
 

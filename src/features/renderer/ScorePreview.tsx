@@ -79,7 +79,7 @@ declare global {
 }
 
 const BASE_PREVIEW_ZOOM = 0.84
-const GRAND_STAFF_ZOOM_FACTOR = 0.86
+const DEFAULT_GRAND_STAFF_ZOOM_FACTOR = 0.86
 const FIXED_ENGRAVING_WIDTH = 720
 const UNTITLED_SCORE_TITLE = 'Untitled sketch'
 const PAGE_FORMAT_OPTIONS = Object.entries(PAGE_FORMATS).map(([value, definition]) => ({
@@ -406,6 +406,8 @@ function configureDisplayEngraving(
 ) {
   display.EngravingRules.MinimumDistanceBetweenSystems *= spacingScale
   display.EngravingRules.MinSkyBottomDistBetweenSystems *= spacingScale
+  display.EngravingRules.PageLeftMargin = 0
+  display.EngravingRules.PageRightMargin = 0
   display.EngravingRules.RenderMeasureNumbers = showMeasureNumbers
   display.EngravingRules.RenderXMeasuresPerLineAkaSystem = measuresPerSystem
 }
@@ -646,7 +648,7 @@ export function ScorePreview({
 
         const zoomableDisplay = osmd as ZoomableDisplay
         // Grand-staff scores carry a first system with clef, key, time and tempo plus stacked chords, so engrave them a touch smaller to keep every row at the full measure count.
-        const grandStaffScale = musicXml.includes('<staves>2</staves>') ? GRAND_STAFF_ZOOM_FACTOR : 1
+        const grandStaffScale = musicXml.includes('<staves>2</staves>') ? (deferredPartLayoutPreset.grandStaffZoomFactor ?? DEFAULT_GRAND_STAFF_ZOOM_FACTOR) : 1
         applyZoom(zoomableDisplay, BASE_PREVIEW_ZOOM * grandStaffScale * (deferredPartLayoutPreset.previewNoteScale / 100))
         osmd.render()
         const hasContent = await waitForRenderedSvgContent(
@@ -944,10 +946,10 @@ export function ScorePreview({
             <input
               type="number"
               min="1"
-              max="13"
+              max="16"
               step="1"
               value={advancedLayoutSettings.systemsPerPageTarget}
-              onChange={(event) => updateAdvancedLayoutSetting('systemsPerPageTarget', readIntegerSetting(event.target.value, 1, 13))}
+              onChange={(event) => updateAdvancedLayoutSetting('systemsPerPageTarget', readIntegerSetting(event.target.value, 1, 16))}
               disabled={!musicXml}
             />
           </label>

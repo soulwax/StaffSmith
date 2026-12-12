@@ -22,6 +22,12 @@ export type PartLayoutPreset = {
   density: SheetDensity
   measuresPerSystem: number
   systemsPerPageTarget: number
+  /** Systems on the first page, which also carries the title block (defaults to systemsPerPageTarget). */
+  firstPageSystems?: number
+  /** Systems per page when a second (left-hand) staff doubles the height of each system. */
+  grandStaffSystemsPerPage?: number
+  /** Engraving scale applied when a left-hand staff is present, so four measures keep fitting each row. */
+  grandStaffZoomFactor?: number
   minimumSystemGapMm: number
   insideMarginMm?: number
   outsideMarginMm?: number
@@ -93,7 +99,10 @@ export const PART_LAYOUT_PRESETS: PartLayoutPreset[] = [
     label: 'Orchestral Solo',
     density: 'standard',
     measuresPerSystem: 6,
-    systemsPerPageTarget: 13,
+    systemsPerPageTarget: 15,
+    firstPageSystems: 14,
+    grandStaffSystemsPerPage: 7,
+    grandStaffZoomFactor: 0.86,
     minimumSystemGapMm: 3,
     insideMarginMm: 10,
     outsideMarginMm: 10,
@@ -107,7 +116,10 @@ export const PART_LAYOUT_PRESETS: PartLayoutPreset[] = [
     label: 'Standard Part',
     density: 'standard',
     measuresPerSystem: 4,
-    systemsPerPageTarget: 6,
+    systemsPerPageTarget: 8,
+    firstPageSystems: 7,
+    grandStaffSystemsPerPage: 4,
+    grandStaffZoomFactor: 0.86,
     minimumSystemGapMm: 4,
     insideMarginMm: 10,
     outsideMarginMm: 10,
@@ -121,7 +133,10 @@ export const PART_LAYOUT_PRESETS: PartLayoutPreset[] = [
     label: "For Children's Songs",
     density: 'spacious',
     measuresPerSystem: 3,
-    systemsPerPageTarget: 4,
+    systemsPerPageTarget: 6,
+    firstPageSystems: 6,
+    grandStaffSystemsPerPage: 4,
+    grandStaffZoomFactor: 0.78,
     minimumSystemGapMm: 5,
     previewNoteScale: 120,
     previewSystemSpacing: 118,
