@@ -48,7 +48,7 @@ The notation trinity is optional. If it is omitted, StaffSmith renders treble/vi
 
 `@clef` accepts `treble`, `violin`, `bass`, `alto`, and `tenor`.
 
-`@key` accepts all conventional key signatures by name, including `C`, `Dm`, `B-flat minor`, `F# major`, and direct fifth counts from `-7` to `7`. Values like `none`, `open`, and `atonal` render no key signature.
+`@key` accepts all conventional key signatures by name, including `C`, `Dm`, `B-flat minor`, `F# major`, and direct fifth counts from `-7` to `7`. Modes are accepted too: `D dorian`, `E phrygian`, `F lydian`, `G mixolydian`, `A aeolian`, `B locrian` (and `ionian`), written with a space or a hyphen (`D-dorian`). A mode renders the key signature of its relative major, so `D dorian` shows no sharps or flats and `G dorian` shows one flat. Tonics whose signature would need more than seven sharps or flats are rejected. Values like `none`, `open`, and `atonal` render no key signature.
 
 `@time` accepts values like `4/4`, `5/4`, `6/8`, `7/8`, and `12/8`, plus `common` and `cut`.
 

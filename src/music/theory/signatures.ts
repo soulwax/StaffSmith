@@ -7,40 +7,35 @@ export type ParsedKeySignature = {
 
 export type ParsedTimeSignature = Pick<Score['metadata'], 'beats' | 'beatType'>
 
-const MAJOR_KEY_FIFTHS: Record<string, number> = {
-  Cb: -7,
-  Gb: -6,
-  Db: -5,
-  Ab: -4,
-  Eb: -3,
-  Bb: -2,
-  F: -1,
-  C: 0,
-  G: 1,
-  D: 2,
-  A: 3,
-  E: 4,
-  B: 5,
-  'F#': 6,
-  'C#': 7,
+// Position of each natural letter's major key on the circle of fifths (C major = 0).
+const MAJOR_LETTER_FIFTHS: Record<string, number> = { F: -1, C: 0, G: 1, D: 2, A: 3, E: 4, B: 5 }
+
+// How many fifths a mode sits from the major key on the same tonic.
+const MODE_FIFTHS_OFFSET: Record<string, number> = {
+  major: 0,
+  ionian: 0,
+  dorian: -2,
+  phrygian: -4,
+  lydian: 1,
+  mixolydian: -1,
+  minor: -3,
+  aeolian: -3,
+  locrian: -5,
 }
 
-const MINOR_KEY_FIFTHS: Record<string, number> = {
-  Ab: -7,
-  Eb: -6,
-  Bb: -5,
-  F: -4,
-  C: -3,
-  G: -2,
-  D: -1,
-  A: 0,
-  E: 1,
-  B: 2,
-  'F#': 3,
-  'C#': 4,
-  'G#': 5,
-  'D#': 6,
-  'A#': 7,
+const MODE_ALIASES: Record<string, string> = {
+  maj: 'major',
+  ion: 'ionian',
+  dor: 'dorian',
+  phryg: 'phrygian',
+  phr: 'phrygian',
+  lyd: 'lydian',
+  mixo: 'mixolydian',
+  mix: 'mixolydian',
+  min: 'minor',
+  m: 'minor',
+  aeo: 'aeolian',
+  loc: 'locrian',
 }
 
 const CLEF_ALIASES: Record<string, StaffClef> = {
@@ -103,22 +98,24 @@ export function parseKeySignature(value: string): ParsedKeySignature | null {
   }
 
   const compact = normalized.replace(/\s+/g, '')
-  const match = compact.match(/^([A-Ga-g])(#|b)?(major|maj|minor|min|m)?$/i)
+  const match = compact.match(/^([A-Ga-g])(#|b)?([a-z]+)?$/i)
   if (!match) {
     return null
   }
 
-  const root = `${match[1]?.toUpperCase() ?? ''}${match[2] ?? ''}`
-  const suffix = match[3]?.toLowerCase() ?? ''
-  const isMinor = suffix === 'm' || suffix.startsWith('min')
-  const fifths = isMinor ? MINOR_KEY_FIFTHS[root] : MAJOR_KEY_FIFTHS[root]
+  const letter = match[1]?.toUpperCase() ?? ''
+  const accidental = match[2] === '#' ? 1 : match[2] ? -1 : 0
+  const suffix = match[3]?.toLowerCase() ?? 'major'
+  const mode = MODE_ALIASES[suffix] ?? suffix
+  const offset = MODE_FIFTHS_OFFSET[mode]
+  const letterFifths = MAJOR_LETTER_FIFTHS[letter]
+  if (offset === undefined || letterFifths === undefined) {
+    return null
+  }
 
-  return typeof fifths === 'number'
-    ? {
-        label: trimmed,
-        fifths,
-      }
-    : null
+  // Each sharp on the tonic moves seven fifths clockwise, each flat seven back.
+  const fifths = letterFifths + accidental * 7 + offset
+  return fifths >= -7 && fifths <= 7 ? { label: trimmed, fifths } : null
 }
 
 export function parseTimeSignature(value: string): ParsedTimeSignature | null {

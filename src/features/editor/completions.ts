@@ -44,10 +44,12 @@ const notes: Item[] = [
   ...['C', 'D', 'E', 'F', 'G', 'A', 'B'].map((step) => ({ label: `${step}4`, insert: `${step}4 q`, detail: 'Quarter note' })),
 ]
 const chords: Item[] = ['C', 'Cm', 'Cmaj7', 'Cm7', 'C7', 'Cdim', 'Caug', 'Csus2', 'Csus4', 'Cadd9'].map((value) => ({ label: value, insert: value, detail: 'Chord symbol' }))
+const KEY_MODE_VALUES = ['C', 'D', 'E', 'F', 'G', 'A', 'B'].flatMap((root) =>
+  ['dorian', 'phrygian', 'lydian', 'mixolydian', 'aeolian', 'locrian'].map((mode) => `${root}-${mode}`))
 const directiveValues: Record<string, string[]> = {
   clef: ['treble', 'violin', 'bass', 'alto', 'tenor'], mode: ['notes', 'chords'],
   time: ['4/4', '3/4', '2/4', '5/4', '6/8', 'common', 'cut'],
-  dur: ['q', 'h', 'w', '8', '16', '32', 'quarter', 'half', 'whole', 'eighth', 'sixteenth', 'thirtysecond'], key: ['C', 'G', 'D', 'F', 'Bb', 'Am', 'Dm', 'Em'],
+  dur: ['q', 'h', 'w', '8', '16', '32', 'quarter', 'half', 'whole', 'eighth', 'sixteenth', 'thirtysecond'], key: ['C', 'G', 'D', 'F', 'Bb', 'Am', 'Dm', 'Em', ...KEY_MODE_VALUES],
 }
 
 export function getCompletions(input: string, position: number, mode: InputMode, explicit = false): Completion[] {

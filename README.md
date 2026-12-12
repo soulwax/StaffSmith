@@ -181,7 +181,7 @@ StaffScript metadata directives include:
 - `@mode=notes` or `@mode=chords` (legacy compatibility)
 - `@dur=q`
 
-The notation trinity is optional: omitted `@clef`, `@key`, and `@time` render as treble/violin clef, no key signature, and 4/4. `@clef` accepts treble/violin, bass, alto, and tenor. `@key` accepts all conventional key signatures by name or direct fifth counts from `-7` to `7`. `@time` accepts numeric meters such as `4/4`, `6/8`, `7/8`, and `12/8`, plus `common` and `cut`.
+The notation trinity is optional: omitted `@clef`, `@key`, and `@time` render as treble/violin clef, no key signature, and 4/4. `@clef` accepts treble/violin, bass, alto, and tenor. `@key` accepts all conventional key signatures by name (including modes such as `D dorian`, `F lydian`, or `E-flat mixolydian`) or direct fifth counts from `-7` to `7`. `@time` accepts numeric meters such as `4/4`, `6/8`, `7/8`, and `12/8`, plus `common` and `cut`.
 
 Unknown metadata keys are preserved where reasonable and do not crash parsing.
 

@@ -6,6 +6,7 @@ All notable StaffSmith changes will be documented in this file.
 
 ### Added
 
+- Modal key signatures: `@key` now accepts dorian, phrygian, lydian, mixolydian, aeolian, locrian, and ionian on any tonic (for example `@key=D dorian`), with editor completions.
 - StaffScript editor suggestions for directives, notation, common patterns, and defined motifs and sections.
 - Orchestral expression words for strings, winds and brass, and harp, keys and percussion, grouped in the editor's expression menu.
 - More general expression words: `sostenuto`, `staccatissimo`, `marcato`, `maestoso`, `agitato`, `leggiero`, `pesante`, `subito`, `morendo`, `calando`, `grazioso`, `con-brio`, `cantando`.
