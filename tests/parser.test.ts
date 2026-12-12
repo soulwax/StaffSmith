@@ -6,7 +6,7 @@ describe('StaffSmith parser', () => {
   it('parses orchestral expression words, with hyphens standing in for spaces', () => {
     const result = parseScoreInput(
       'notes',
-      'arco C4 q, sul-ponticello E4 q, flutter G4 h | pizzicato C5 q, col-legno D5 q',
+      'arco C4 q, sul-ponticello E4 q, flutter G4 h | pizzicato C5 q, col-legno D5 q | harmon-mute C4 q, una-corda E4 q, bisbigliando G4 q, subito C5 q',
     )
 
     expect(result.ok).toBe(true)
@@ -17,7 +17,7 @@ describe('StaffSmith parser', () => {
         .filter((event) => event.kind === 'direction' && event.directionKind === 'expression')
         .map((event) => event.text),
     )
-    expect(texts).toEqual(['arco', 'sul ponticello', 'flutter', 'pizzicato', 'col legno'])
+    expect(texts).toEqual(['arco', 'sul ponticello', 'flutter', 'pizzicato', 'col legno', 'harmon mute', 'una corda', 'bisbigliando', 'subito'])
   })
 
   it('parses compact note notation with dynamics, expression text, and hairpins', () => {

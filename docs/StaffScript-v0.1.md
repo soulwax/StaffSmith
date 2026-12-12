@@ -86,9 +86,9 @@ Dynamics: `pp`, `p`, `mp`, `mf`, `f`, `ff`.
 
 Hairpins: `<`, `cresc`, `cresc.`, `>`, `dim`, `dim.`, `decresc`, `decresc.`, `diminuendo`.
 
-Built-in expressions: `dolce`, `legato`, `staccato`, `staccatissimo`, `tenuto`, `cantabile`, `espressivo`, `sostenuto`, `marcato`, `maestoso`, `agitato`, `leggiero`, `pesante`, `rit.`, `accel.`, `a-tempo`, `tempo`.
+Built-in expressions: `dolce`, `legato`, `staccato`, `staccatissimo`, `tenuto`, `cantabile`, `espressivo`, `sostenuto`, `marcato`, `maestoso`, `agitato`, `leggiero`, `pesante`, `subito`, `morendo`, `calando`, `grazioso`, `con-brio`, `cantando`, `rit.`, `accel.`, `a-tempo`, `tempo`.
 
-Orchestral expressions: strings `arco`, `pizzicato`, `col-legno`, `sul-ponticello`, `sul-tasto`, `con-sordino`, `senza-sordino`, `spiccato`, `tremolo`, `divisi`, `unison`; winds and brass `flutter`, `sforzando`, `martellato`, `lip-trill`; harp, keys and percussion `glissando`, `roll`, `secco`. Multi-word terms use a hyphen, which is shown as a space in the score.
+Orchestral expressions: strings `arco`, `pizzicato`, `col-legno`, `sul-ponticello`, `sul-tasto`, `sul-G`, `con-sordino`, `senza-sordino`, `spiccato`, `tremolo`, `harmonics`, `ricochet`, `ordinario`, `jete`, `divisi`, `unison`; winds and brass `flutter`, `frullato`, `slap-tongue`, `breathy`, `sforzando`, `martellato`, `lip-trill`, `harmon-mute`, `stopped`, `bell-up`, `open`; harp, keys and percussion `glissando`, `bisbigliando`, `roll`, `secco`, `una-corda`, `tre-corde`, `bowed`, `rim-shot`. Multi-word terms use a hyphen, which is shown as a space in the score.
 
 Bracketed expressions remain free-form:
 

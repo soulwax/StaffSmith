@@ -34,10 +34,10 @@ const DURATIONS: Array<{ label: string, short: string, value: DurationSymbol }> 
 ]
 const DYNAMICS = ['pp', 'p', 'mp', 'mf', 'f', 'ff'] as const
 const EXPRESSION_GROUPS = [
-  { label: 'General', values: ['dolce', 'legato', 'staccato', 'staccatissimo', 'tenuto', 'cantabile', 'espressivo', 'sostenuto', 'marcato', 'maestoso', 'agitato', 'leggiero', 'pesante', 'rit.', 'accel.'] },
-  { label: 'Strings', values: ['arco', 'pizzicato', 'col-legno', 'sul-ponticello', 'sul-tasto', 'con-sordino', 'senza-sordino', 'spiccato', 'tremolo', 'divisi', 'unison'] },
-  { label: 'Winds & brass', values: ['flutter', 'sforzando', 'martellato', 'lip-trill'] },
-  { label: 'Harp, keys & percussion', values: ['glissando', 'roll', 'secco'] },
+  { label: 'General', values: ['dolce', 'legato', 'staccato', 'staccatissimo', 'tenuto', 'cantabile', 'espressivo', 'sostenuto', 'marcato', 'maestoso', 'agitato', 'leggiero', 'pesante', 'rit.', 'accel.', 'subito', 'morendo', 'calando', 'grazioso', 'con-brio', 'cantando'] },
+  { label: 'Strings', values: ['arco', 'pizzicato', 'col-legno', 'sul-ponticello', 'sul-tasto', 'con-sordino', 'senza-sordino', 'spiccato', 'tremolo', 'divisi', 'unison', 'harmonics', 'ricochet', 'ordinario', 'sul-G', 'jete'] },
+  { label: 'Winds & brass', values: ['flutter', 'sforzando', 'martellato', 'lip-trill', 'frullato', 'slap-tongue', 'breathy', 'harmon-mute', 'stopped', 'bell-up', 'open'] },
+  { label: 'Harp, keys & percussion', values: ['glissando', 'roll', 'secco', 'bisbigliando', 'una-corda', 'tre-corde', 'bowed', 'rim-shot'] },
 ] as const
 const REST_FILL_DURATIONS: DurationSymbol[] = ['w', 'h', 'q', '8', '16', '32']
 const STAFFSCRIPT_SNIPPETS = [
