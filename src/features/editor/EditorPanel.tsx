@@ -3,9 +3,10 @@ import { useEffect, useRef, useState } from 'react'
 import { SectionCard } from '../../components/SectionCard'
 import type { DurationSymbol, InputMode, ParseError } from '../../music/model/types'
 import { DURATION_UNITS, FULL_MEASURE_UNITS, getMeasureCapacityUnits, parseDuration } from '../../music/theory/duration'
-import { parseTimeSignature } from '../../music/theory/signatures'
+import { KEY_MODES, KEY_TONICS, parseKeySignature, parseTimeSignature } from '../../music/theory/signatures'
 import type { ExamplePreset } from './examples'
 import { StaffScriptEditor, type StaffScriptEditorHandle } from './cm/StaffScriptEditor'
+import { describeKey, findHeaderKey, setHeaderKey } from './headerKey'
 import './EditorPanel.css'
 
 type EditorPanelProps = {
@@ -41,6 +42,7 @@ const EXPRESSION_GROUPS = [
 ] as const
 const REST_FILL_DURATIONS: DurationSymbol[] = ['w', 'h', 'q', '8', '16', '32']
 const STAFFSCRIPT_SNIPPETS = [
+  { label: 'Key change', value: '\n@key=G major\n' },
   { label: 'Header', value: '@version=0.1\n@title="Take Five - 1st Flute"\n@instrument=flute\n@clef=treble\n@tempo=120\n@time=4/4\n@key=Dm\n@dur=q\n\n' },
   { label: 'Section', value: 'section theme {\n  D5 q, F5 q, A5 h\n}' },
   { label: 'Motif', value: '@motif call = ( D5 q, F5 q, A5 h )' },
@@ -68,7 +70,7 @@ const CHORD_PROGRESSIONS = [
   { label: '12-bar start', value: 'C7 ; F7 ; C7 ; C7' },
   { label: 'minor i VI VII', value: 'Am ; F ; G ; Am' },
 ] as const
-const RHYTHM_TOKEN_PATTERN = /:[^\s|;,()]+|\[[^\]]+\]|[|;,()]|[A-Ga-g](?:#|b)?\d+|[^\s|;,()]+/g
+const RHYTHM_TOKEN_PATTERN = /:[^\s|;,()]+|\[[^\]]+\]|[|;,()]|[A-Ga-g](?:##|bb|#|b)?\d+|[^\s|;,()]+/g
 const TEMPO_RE = /^@tempo=(\d+).*$/im
 const TIME_RE = /^@time=(.+)$/im
 
@@ -122,7 +124,7 @@ function getCurrentMeasureUnits(input: string) {
 
   for (let index = 0; index < measureTokens.length; index += 1) {
     const token = measureTokens[index] ?? ''
-    const isPitch = /^[A-Ga-g](?:#|b)?\d+$/.test(token)
+    const isPitch = /^[A-Ga-g](?:##|bb|#|b)?\d+$/.test(token)
     const isRest = /^r(?:est)?$/i.test(token) || /^pause$/i.test(token)
     if (!isPitch && !isRest) continue
     const duration = parseDuration(measureTokens[index + 1] ?? '')
@@ -270,6 +272,18 @@ export function EditorPanel({
   const parsedBpm = parseBpmFromInput(input)
   const bpm = parsedBpm ?? 96
 
+  const headerKey = findHeaderKey(input)
+  const currentKey = describeKey(headerKey?.value)
+  const keyTonics: readonly string[] = currentKey && !KEY_TONICS.some((tonic) => tonic === currentKey.tonic)
+    ? [...KEY_TONICS, currentKey.tonic]
+    : KEY_TONICS
+  const keyOptionValid = (tonic: string, keyMode: string) => parseKeySignature(`${tonic} ${keyMode}`) !== null
+  const changeKey = (tonic: string, keyMode: string) => {
+    if (keyOptionValid(tonic, keyMode)) {
+      onDraftChange(mode, setHeaderKey(input, `${tonic} ${keyMode}`))
+    }
+  }
+
   const changeBpm = (step: number) => {
     onDraftChange(mode, setBpmInInput(input, Math.max(20, Math.min(300, bpm + step))))
   }
@@ -316,6 +330,31 @@ export function EditorPanel({
           <button type="button" className="builder-icon-button" onClick={() => changeBpm(4)} aria-label="Faster">
             <Plus size={13} aria-hidden="true" />
           </button>
+        </div>
+
+        <div className="toolbar-key" role="group" aria-label="Key signature">
+          <select
+            className="examples-select"
+            aria-label="Key tonic"
+            title="Key signature of the whole piece (@key). Key changes inside the music are written as @key lines between bars."
+            value={currentKey?.tonic ?? ''}
+            onChange={(event) => { if (event.target.value) changeKey(event.target.value, currentKey?.mode ?? 'major') }}
+          >
+            <option value="">Key…</option>
+            {keyTonics.map((tonic) => (
+              <option key={tonic} value={tonic} disabled={!keyOptionValid(tonic, currentKey?.mode ?? 'major')}>{tonic}</option>
+            ))}
+          </select>
+          <select
+            className="examples-select"
+            aria-label="Key mode"
+            value={currentKey?.mode ?? 'major'}
+            onChange={(event) => changeKey(currentKey?.tonic ?? 'C', event.target.value)}
+          >
+            {KEY_MODES.map((keyMode) => (
+              <option key={keyMode} value={keyMode} disabled={!keyOptionValid(currentKey?.tonic ?? 'C', keyMode)}>{keyMode}</option>
+            ))}
+          </select>
         </div>
 
         <span className="toolbar-spacer" />

@@ -48,7 +48,18 @@ The notation trinity is optional. If it is omitted, StaffSmith renders treble/vi
 
 `@clef` accepts `treble`, `violin`, `bass`, `alto`, and `tenor`.
 
-`@key` accepts all conventional key signatures by name, including `C`, `Dm`, `B-flat minor`, `F# major`, and direct fifth counts from `-7` to `7`. Modes are accepted too: `D dorian`, `E phrygian`, `F lydian`, `G mixolydian`, `A aeolian`, `B locrian` (and `ionian`), written with a space or a hyphen (`D-dorian`). A mode renders the key signature of its relative major, so `D dorian` shows no sharps or flats and `G dorian` shows one flat. Tonics whose signature would need more than seven sharps or flats are rejected. Values like `none`, `open`, and `atonal` render no key signature.
+`@key` accepts all conventional key signatures by name, including `C`, `Dm`, `B-flat minor`, `F# major`, and direct fifth counts from `-7` to `7`. Modes are accepted too: `D dorian`, `E phrygian`, `F lydian`, `G mixolydian`, `A aeolian`, `B locrian` (and `ionian`), written with a space or a hyphen (`D-dorian`). A mode renders the key signature of its relative major, so `D dorian` shows no sharps or flats and `G dorian` shows one flat. Tonics whose signature would need more than seven sharps or flats are rejected. `♯` and `♭` can be used instead of `#` and `b`, and the mode is written into the exported MusicXML. Values like `none`, `open`, and `atonal` render no key signature.
+
+A `@key` line placed after the music has started is a **key change** rather than a header value. It takes effect from the next bar, and the header key is left alone:
+
+```staff
+@key=C
+C4 q, D4 q, E4 q, F4 q ;
+@key=D dorian
+D4 q, E4 q, F4 q, G4 q
+```
+
+A key change can also be written inline as `[key:G]`, `[key:Bb-minor]`, or `[key:E_dorian]`. If it follows a note or rest inside a bar, it takes effect from the next bar.
 
 `@time` accepts values like `4/4`, `5/4`, `6/8`, `7/8`, and `12/8`, plus `common` and `cut`.
 
@@ -56,7 +67,7 @@ The notation trinity is optional. If it is omitted, StaffSmith renders treble/vi
 
 ## Notes, Rests, Durations
 
-Pitches use note name plus octave:
+Pitches use note name plus octave. Sharps, flats, double sharps (`F##4`) and double flats (`Bbb4`) are supported:
 
 ```staff
 C4 q, F#5 8, Bb5 h

@@ -19,7 +19,7 @@ export type HarmonyKind =
 
 export interface NotePitch {
   step: 'A' | 'B' | 'C' | 'D' | 'E' | 'F' | 'G'
-  alter: -1 | 0 | 1
+  alter: -2 | -1 | 0 | 1 | 2
   octave: number
   scientific: string
 }
@@ -54,7 +54,7 @@ export interface HarmonyEvent extends Omit<ChordEvent, 'kind' | 'duration'> {
   kind: 'harmony'
 }
 
-export type DirectionKind = 'dynamic' | 'expression' | 'hairpin' | 'section'
+export type DirectionKind = 'dynamic' | 'expression' | 'hairpin' | 'section' | 'key'
 
 export interface DirectionEvent {
   id: string
@@ -62,6 +62,10 @@ export interface DirectionEvent {
   directionKind: DirectionKind
   text: string
   value?: 'crescendo' | 'diminuendo'
+  /** For `key` directions: the new key signature as a fifths count (negative = flats). */
+  fifths?: number
+  /** For `key` directions: the mode name, as MusicXML spells it. */
+  keyMode?: string
 }
 
 export type RhythmEvent = NoteEvent | RestEvent | ChordEvent
@@ -91,6 +95,7 @@ export interface Score {
     instrument?: string
     key?: string
     keyFifths?: number
+    keyMode?: string
     clef?: StaffClef
     defaultDuration?: DurationSymbol
     tempoBpm?: number

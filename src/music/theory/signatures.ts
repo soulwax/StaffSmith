@@ -3,7 +3,17 @@ import type { Score, StaffClef } from '../model/types'
 export type ParsedKeySignature = {
   label: string
   fifths: number
+  /** Tonic such as `Bb` or `F#`; absent for numeric and "no key" values. */
+  tonic?: string
+  /** Mode name as MusicXML spells it (`major`, `minor`, `dorian`, ...); absent for numeric and "no key" values. */
+  mode?: string
 }
+
+/** Tonics offered by the key picker, in circle-of-fifths-friendly spelling. */
+export const KEY_TONICS = ['C', 'C#', 'Db', 'D', 'Eb', 'E', 'F', 'F#', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'] as const
+
+/** Modes offered by the key picker (aeolian and ionian are accepted in scripts as aliases of minor and major). */
+export const KEY_MODES = ['major', 'minor', 'dorian', 'phrygian', 'lydian', 'mixolydian', 'locrian'] as const
 
 export type ParsedTimeSignature = Pick<Score['metadata'], 'beats' | 'beatType'>
 
@@ -84,6 +94,8 @@ export function parseKeySignature(value: string): ParsedKeySignature | null {
   }
 
   const normalized = trimmed
+    .replace(/♯/g, '#')
+    .replace(/♭/g, 'b')
     .replace(/-/g, ' ')
     .replace(/\bflat\b/gi, 'b')
     .replace(/\bsharp\b/gi, '#')
@@ -115,7 +127,9 @@ export function parseKeySignature(value: string): ParsedKeySignature | null {
 
   // Each sharp on the tonic moves seven fifths clockwise, each flat seven back.
   const fifths = letterFifths + accidental * 7 + offset
-  return fifths >= -7 && fifths <= 7 ? { label: trimmed, fifths } : null
+  return fifths >= -7 && fifths <= 7
+    ? { label: trimmed, fifths, tonic: `${letter}${match[2] === '#' ? '#' : match[2] ? 'b' : ''}`, mode }
+    : null
 }
 
 export function parseTimeSignature(value: string): ParsedTimeSignature | null {

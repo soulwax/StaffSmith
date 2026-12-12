@@ -252,3 +252,9 @@
   .editor-input-area.staffscript-editor { min-height: 260px; }
   .statusbar-item--hint { display: none; }
 }
+
+.toolbar-key {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}

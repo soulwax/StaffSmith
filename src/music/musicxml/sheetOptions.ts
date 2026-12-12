@@ -57,6 +57,8 @@ export type ScoreSheetOptions = {
   staffLabel: string
   clef: ClefOption
   keyFifths: number
+  /** MusicXML mode name (`dorian`, `minor`, ...); omitted for numeric or absent keys. */
+  keyMode?: string
   beats: number
   beatType: number
   tempoBpm: number

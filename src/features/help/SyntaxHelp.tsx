@@ -90,11 +90,23 @@ export function SyntaxHelp() {
           <code>@dur=quarter</code>
         </div>
         <div>
+          <h3>Keys</h3>
+          <p>Name a key with a mode, or give a fifths count. Modes: major, minor, dorian, phrygian, lydian, mixolydian, aeolian, locrian. A @key line after the music changes key from the next bar.</p>
+          <code>@key=Bb minor</code>
+          <code>@key=D dorian</code>
+          <code>@key=F# lydian</code>
+          <code>@key=-3</code>
+          <code>@key=G</code>
+          <code>[key:Eb_major]</code>
+        </div>
+        <div>
           <h3>Notes</h3>
           <p>Use pitch and octave with an optional duration. You can write q, h, w, 8, 16, 32 or their names: quarter, half, whole, eighth, sixteenth, thirtysecond.</p>
           <code>C4 quarter</code>
           <code>F#3 h</code>
           <code>Bb5 8</code>
+          <code>F##4 q</code>
+          <code>Bbb3 q</code>
           <code>G5 16</code>
           <code>A5 32</code>
         </div>

@@ -14,7 +14,7 @@ import { parseScientificPitch } from '../theory/pitch'
 import { parseDirectionToken } from './notation'
 import { createParseError, tokenize } from './shared'
 
-const NOTE_TOKEN_PATTERN = /:[^\s|;,()]+|[|;,()]|\[[^\]]+\]|[<>]|[A-Ga-g](?:#|b)?\d+|[^\s|;,()]+/g
+const NOTE_TOKEN_PATTERN = /:[^\s|;,()]+|[|;,()]|\[[^\]]+\]|[<>]|[A-Ga-g](?:##|bb|#|b)?\d+|[^\s|;,()]+/g
 
 export type NoteParserOptions = {
   defaultDuration?: DurationSymbol

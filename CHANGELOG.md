@@ -6,6 +6,10 @@ All notable StaffSmith changes will be documented in this file.
 
 ### Added
 
+- Key changes inside the music: a `@key` line after the music (or an inline `[key:G]`) changes the key signature from the next bar.
+- Key picker in the editor toolbar (tonic and mode) that edits the header `@key`, and a "Key change" snippet.
+- The key mode (`dorian`, `minor`, ...) is now written to MusicXML, and `@key` accepts `♯` and `♭`.
+- Double sharps and double flats in notes (`F##4`, `Bbb4`).
 - Modal key signatures: `@key` now accepts dorian, phrygian, lydian, mixolydian, aeolian, locrian, and ionian on any tonic (for example `@key=D dorian`), with editor completions.
 - StaffScript editor suggestions for directives, notation, common patterns, and defined motifs and sections.
 - Orchestral expression words for strings, winds and brass, and harp, keys and percussion, grouped in the editor's expression menu.

@@ -120,10 +120,26 @@ export function prepareStaffScript(input: string): StaffScriptDirectives {
     }
 
     if (key === 'key') {
-      metadata.key = value
       const parsedKey = parseKeySignature(value)
+
+      // A @key line after music has started is a key change from that point on, not a new header value.
+      if (bodyLines.some((bodyLine) => bodyLine.trim())) {
+        if (parsedKey) {
+          bodyLines.push(`[key:${value.replace(/\s+/g, '_')}]`)
+        } else {
+          warnings.push(`Unknown @key "${value}" in the music; the key change was ignored.`)
+        }
+        continue
+      }
+
+      metadata.key = value
       if (parsedKey) {
         metadata.keyFifths = parsedKey.fifths
+        if (parsedKey.mode) {
+          metadata.keyMode = parsedKey.mode
+        } else {
+          delete metadata.keyMode
+        }
       } else {
         warnings.push(`Unknown @key "${value}"; MusicXML will use no key signature.`)
       }
@@ -195,7 +211,7 @@ function isLikelyMotifValue(value: string) {
   return /^\s*\(/.test(value)
     || /\buse\s+[A-Za-z][\w-]*\b/.test(value)
     || /[|;,]/.test(value)
-    || /\b[A-Ga-g](?:#|b)?\d+\b/.test(value)
+    || /\b[A-Ga-g](?:##|bb|#|b)?\d+\b/.test(value)
     || /\b(?:pause|rest|R)\b/i.test(value)
 }
 

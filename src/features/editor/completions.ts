@@ -93,7 +93,7 @@ export function getCompletions(input: string, position: number, mode: InputMode,
   } else if (prefix.startsWith('@')) {
     if (line.slice(0, line.length - prefix.length).trim()) return []
     items = directives.map((item) => item.label === '@mode' ? { ...item, insert: `@mode=${mode}` } : item.label === '@motif' && mode === 'chords' ? { ...item, insert: '@motif phrase = Cmaj7 ; Am7' } : item)
-  } else if (/\b(?:[A-Ga-g](?:#|b)?\d+|R|rest|pause)\s+$/i.test(previous) && mode === 'notes') {
+  } else if (/\b(?:[A-Ga-g](?:##|bb|#|b)?\d+|R|rest|pause)\s+$/i.test(previous) && mode === 'notes') {
     items = durations
   } else {
     if (!explicit && prefix.length < 2) return []

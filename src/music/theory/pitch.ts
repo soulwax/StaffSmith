@@ -7,19 +7,27 @@ export function parseScientificPitch(value: string): NotePitch | null {
     return null
   }
 
-  if (parsed.alt < -1 || parsed.alt > 1) {
+  if (parsed.alt < -2 || parsed.alt > 2) {
     return null
   }
 
   return {
     step: parsed.letter as NotePitch['step'],
-    alter: parsed.alt as -1 | 0 | 1,
+    alter: parsed.alt as NotePitch['alter'],
     octave: parsed.oct,
     scientific: parsed.name,
   }
 }
 
 export function buildPitchClass(step: NotePitch['step'], alter: NotePitch['alter']): string {
+  if (alter === 2) {
+    return `${step}##`
+  }
+
+  if (alter === -2) {
+    return `${step}bb`
+  }
+
   if (alter === 1) {
     return `${step}#`
   }

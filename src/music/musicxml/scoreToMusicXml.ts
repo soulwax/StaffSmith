@@ -95,6 +95,7 @@ function stemDirection(octave: number): 'up' | 'down' {
 }
 
 export function scoreToMusicXml(score: Score, options: Partial<ScoreSheetOptions> = {}): string {
+  const headerKeyMode = score.metadata.keyMode ?? (score.metadata.key ? parseKeySignature(score.metadata.key)?.mode : undefined)
   const sheetOptions = resolveSheetOptions({
     title: score.metadata.title,
     composer: score.metadata.composer ?? '',
@@ -104,13 +105,15 @@ export function scoreToMusicXml(score: Score, options: Partial<ScoreSheetOptions
     tempoBpm: score.metadata.tempoBpm ?? DEFAULT_SHEET_OPTIONS.tempoBpm,
     clef: score.metadata.clef ?? DEFAULT_SHEET_OPTIONS.clef,
     keyFifths: score.metadata.keyFifths ?? (score.metadata.key ? keyToFifths(score.metadata.key) : DEFAULT_SHEET_OPTIONS.keyFifths),
+    ...(headerKeyMode ? { keyMode: headerKeyMode } : {}),
     ...options,
   })
   const layoutPlan = buildLayoutPlan(score, sheetOptions)
   const pageLayout = renderPageLayout(sheetOptions)
   const systemLayout = renderSystemLayout(sheetOptions)
+  const keyChanges = findKeyChanges(score.measures)
   const measuresXml = score.measures
-    .map((measure, index) => renderMeasure(measure, index === 0, sheetOptions, layoutPlan.get(index), score.leftHand ? (score.leftHand[index]?.events ?? []) : undefined))
+    .map((measure, index) => renderMeasure(measure, index === 0, sheetOptions, layoutPlan.get(index), score.leftHand ? (score.leftHand[index]?.events ?? []) : undefined, keyChanges.get(index)))
     .join('\n')
   const title = sheetOptions.title || score.metadata.title
   const subtitle = sheetOptions.subtitle
@@ -167,6 +170,39 @@ function resolveSheetOptions(options: Partial<ScoreSheetOptions>): ScoreSheetOpt
     topMarginMm: options.topMarginMm ?? preset.topMarginMm ?? baseOptions.topMarginMm,
     bottomMarginMm: options.bottomMarginMm ?? preset.bottomMarginMm ?? baseOptions.bottomMarginMm,
   }
+}
+
+type KeyChange = { fifths: number, mode?: string }
+
+/**
+ * Maps each measure index to the key change that takes effect at its start. A key direction placed before a
+ * measure's first note or rest applies to that measure; one placed after music applies from the next measure.
+ */
+function findKeyChanges(measures: Measure[]): Map<number, KeyChange> {
+  const changes = new Map<number, KeyChange>()
+
+  measures.forEach((measure, index) => {
+    let hasRhythm = false
+
+    for (const event of measure.events) {
+      if (isRhythmicEvent(event)) {
+        hasRhythm = true
+      } else if (event.kind === 'direction' && event.directionKind === 'key' && event.fifths !== undefined) {
+        changes.set(hasRhythm ? index + 1 : index, {
+          fifths: event.fifths,
+          ...(event.keyMode ? { mode: event.keyMode } : {}),
+        })
+      }
+    }
+  })
+
+  return changes
+}
+
+function renderKey(fifths: number, mode?: string): string {
+  return `      <key>
+        <fifths>${fifths}</fifths>${mode ? `\n        <mode>${mode}</mode>` : ''}
+      </key>`
 }
 
 function keyToFifths(key: string): number {
@@ -465,6 +501,7 @@ function renderMeasure(
   options: ScoreSheetOptions,
   layout?: MeasureLayoutPlan,
   leftEvents?: ScoreEvent[],
+  keyChange?: KeyChange,
 ): string {
   const beams = computeBeams(measure.events)
   const print = renderPrint(layout)
@@ -485,9 +522,7 @@ function renderMeasure(
   const attributes = isFirst
     ? `    <attributes>
       <divisions>8</divisions>
-      <key>
-        <fifths>${options.keyFifths}</fifths>
-      </key>
+${isFirst && keyChange ? renderKey(keyChange.fifths, keyChange.mode) : renderKey(options.keyFifths, options.keyMode)}
       <time>
         <beats>${options.beats}</beats>
         <beat-type>${options.beatType}</beat-type>
@@ -497,7 +532,9 @@ ${leftEvents ? '      <staves>2</staves>\n' : ''}      <clef${leftEvents ? ' num
         <line>${clef.line}</line>
       </clef>${leftEvents ? '\n      <clef number="2">\n        <sign>F</sign>\n        <line>4</line>\n      </clef>' : ''}
     </attributes>${options.showTempo ? `\n${renderTempo(options.tempoBpm)}` : ''}`
-    : ''
+    : keyChange
+      ? `    <attributes>\n${renderKey(keyChange.fifths, keyChange.mode)}\n    </attributes>`
+      : ''
 
   return `    <measure number="${measure.index + 1}">
 ${print}
@@ -684,6 +721,11 @@ ${pitch.alter !== 0 ? `          <alter>${pitch.alter}</alter>\n` : ''}         
 }
 
 function renderDirectionEvent(event: DirectionEvent): string {
+  if (event.directionKind === 'key') {
+    // Key changes are emitted as measure attributes (see findKeyChanges), not as a direction.
+    return ''
+  }
+
   if (event.directionKind === 'dynamic') {
     return `      <direction placement="below">
         <direction-type>

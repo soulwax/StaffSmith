@@ -1,4 +1,5 @@
 import type { DirectionEvent } from '../model/types'
+import { parseKeySignature } from '../theory/signatures'
 
 const DYNAMIC_MARKS = new Set(['pp', 'p', 'mp', 'mf', 'f', 'ff'])
 
@@ -119,6 +120,22 @@ export function parseDirectionToken(token: string, id: string): DirectionEvent |
 
   if (normalized.startsWith('[') && normalized.endsWith(']') && normalized.length > 2) {
     const expressionText = normalized.slice(1, -1).replaceAll('_', ' ')
+
+    if (/^key:/i.test(expressionText)) {
+      const parsedKey = parseKeySignature(expressionText.replace(/^key:/i, ''))
+      if (!parsedKey) {
+        return null
+      }
+
+      return {
+        id,
+        kind: 'direction',
+        directionKind: 'key',
+        text: parsedKey.label.trim(),
+        fifths: parsedKey.fifths,
+        ...(parsedKey.mode ? { keyMode: parsedKey.mode } : {}),
+      }
+    }
 
     if (/^section:/i.test(expressionText)) {
       const sectionName = expressionText.replace(/^section:/i, '').trim()
