@@ -75,3 +75,13 @@ describe('full StaffScript highlighting', () => {
     ])
   })
 })
+
+describe('comment highlighting', () => {
+  it('colors comments as a single token and never colors notes inside them', () => {
+    const source = 'C4 q // E4 q\n/* G4 */ D4 h'
+    const tokens = highlightStaffScript(source).map(({ start, end, className }) => [source.slice(start, end), className])
+    expect(tokens).toContainEqual(['// E4 q', 'ss-comment'])
+    expect(tokens).toContainEqual(['/* G4 */', 'ss-comment'])
+    expect(tokens.filter(([, className]) => String(className).startsWith('notation-note')).map(([text]) => text)).toEqual(['C4', 'D4'])
+  })
+})

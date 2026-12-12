@@ -1,3 +1,4 @@
+import { findComments, stripComments } from '../../music/parser/comments'
 import { parseDirectionToken } from '../../music/parser/notation'
 import { parseChordSymbol } from '../../music/theory/chords'
 import { parseDuration } from '../../music/theory/duration'
@@ -13,7 +14,8 @@ const METADATA = new Set(['version', 'title', 'composer', 'instrument', 'clef', 
 const TOKEN_PATTERN = /\[[^\]\n]*(?:\]|$)|"[^"\n]*(?:"|$)|[^\s|;,(){}]+|[|;,(){}]/g
 
 /** Locate notation without changing source text or interpreting labels as music. */
-export function highlightNotation(input: string): HighlightedToken[] {
+export function highlightNotation(source: string): HighlightedToken[] {
+  const input = stripComments(source)
   const highlights: HighlightedToken[] = []
   let offset = 0
   let expectName = false
@@ -97,8 +99,10 @@ const REST_RE = /^(r|rest|pause)$/i
  * Full StaffScript token map for the editor: everything {@link highlightNotation} colors, plus directives,
  * keywords, names, durations, rests, dynamics, hairpins, expressions, bars and brackets.
  */
-export function highlightStaffScript(input: string): HighlightedToken[] {
-  const tokens: HighlightedToken[] = []
+export function highlightStaffScript(source: string): HighlightedToken[] {
+  // Comments are masked before tokenizing, so notes inside them are never colored, then added back as one token each.
+  const input = stripComments(source)
+  const tokens: HighlightedToken[] = findComments(source).map(({ start, end }) => ({ start, end, className: 'ss-comment' }))
   let offset = 0
   let expectName = false
   let expectCount = false

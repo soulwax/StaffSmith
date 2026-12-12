@@ -10,6 +10,7 @@ export const NOTE_SYNTAX_EXAMPLES = [
   'pp [flutter] F#5 32, G5 32, A5 16, pause 8, ( Bb5 8, C6 8 )',
   'p C4 E4 G4 ; < F4 A4 C5 ; > G4 h',
   'C4 q, D4 q, E4 q, F4 q ; G4 h, R h',
+  '// a line comment\nC4 q /* or a block comment */ D4 q',
   'C5 h, E5 q ; left { C3 q ::Cmaj7 h }',
 ] as const
 

@@ -7,7 +7,7 @@ import {
   type CompletionContext,
   type CompletionResult,
 } from '@codemirror/autocomplete'
-import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands'
+import { defaultKeymap, history, historyKeymap, indentWithTab, toggleBlockComment, toggleLineComment } from '@codemirror/commands'
 import { bracketMatching, foldGutter, foldKeymap, foldService } from '@codemirror/language'
 import { lintGutter, setDiagnostics, type Diagnostic } from '@codemirror/lint'
 import { EditorState, RangeSetBuilder, type EditorState as State, type Extension } from '@codemirror/state'
@@ -206,6 +206,8 @@ export function createStaffScriptExtensions({ getMode, onRender, placeholder }: 
     }),
     keymap.of([
       { key: 'Mod-Enter', run: () => { onRender(); return true }, preventDefault: true },
+      { key: 'Mod-/', run: toggleLineComment },
+      { key: 'Shift-Alt-a', run: toggleBlockComment },
       ...closeBracketsKeymap,
       ...completionKeymap,
       ...historyKeymap,
@@ -213,6 +215,7 @@ export function createStaffScriptExtensions({ getMode, onRender, placeholder }: 
       ...defaultKeymap,
       indentWithTab,
     ]),
+    EditorState.languageData.of(() => [{ commentTokens: { line: '//', block: { open: '/*', close: '*/' } }, closeBrackets: { brackets: ['(', '[', '{', '"'] } }]),
     staffScriptHighlighter,
     editorTheme,
     EditorView.contentAttributes.of({ 'aria-label': 'StaffScript source', spellcheck: 'false', autocapitalize: 'off', autocorrect: 'off' }),

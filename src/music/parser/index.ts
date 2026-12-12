@@ -1,6 +1,7 @@
 import type { InputMode, ParseResult, Score } from '../model/types'
 import { parseChordInput } from './chordParser'
 import { parseNoteInput } from './noteParser'
+import { stripComments } from './comments'
 import { findMatchingBrace, prepareStaffScript } from './staffScript'
 
 const LEFT_BLOCK_RE = /(^|[\s;|}])left\s*\{/i
@@ -27,7 +28,9 @@ function splitLeftHand(input: string): { main: string; left?: string } {
   }
 }
 
-export function parseScoreInput(mode: InputMode, input: string): ParseResult<Score> {
+export function parseScoreInput(mode: InputMode, rawInput: string): ParseResult<Score> {
+  // Comments are blanked, not removed, so error offsets still point at the text the user typed.
+  const input = stripComments(rawInput)
   const { main, left } = splitLeftHand(input)
   const result = parseSingleStaff(mode, main)
   if (left !== undefined) {

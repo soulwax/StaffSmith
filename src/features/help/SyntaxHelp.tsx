@@ -133,6 +133,12 @@ export function SyntaxHelp() {
           <code>use intro</code>
         </div>
         <div>
+          <h3>Comments</h3>
+          <p>Leave notes for yourself. Comments are ignored when rendering; text in quotes or [brackets] is never a comment. Ctrl+/ toggles them in the editor.</p>
+          <code>// verse one, softer</code>
+          <code>C4 q /* try E4 */ G4 h</code>
+        </div>
+        <div>
           <h3>Repeats</h3>
           <p>Repeat a block by count.</p>
           <code>repeat 2 {'{'} D5 q, F5 q {'}'}</code>

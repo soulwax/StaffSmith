@@ -1,4 +1,5 @@
 import type { InputMode } from '../../music/model/types'
+import { findComments } from '../../music/parser/comments'
 import { DYNAMIC_TOKENS, EXPRESSION_TOKENS } from '../../music/parser/syntaxGuide'
 
 type Item = { label: string, insert: string, detail: string, cursor?: number }
@@ -50,6 +51,7 @@ const directiveValues: Record<string, string[]> = {
 }
 
 export function getCompletions(input: string, position: number, mode: InputMode, explicit = false): Completion[] {
+  if (findComments(input).some((comment) => position > comment.start && position <= comment.end)) return []
   const before = input.slice(0, position)
   const harmonyPrefix = before.match(/:([A-Ga-g](?:#|b)?[a-zA-Z0-9]*)$/)
   if (harmonyPrefix) {

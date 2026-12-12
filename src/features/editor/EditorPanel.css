@@ -181,6 +181,7 @@
   --ss-expression: #0f7480;
   --ss-bar: #8d9aa6;
   --ss-number: #b0562b;
+  --ss-comment: #7d8a96;
   position: relative;
   display: flex;
   flex: 1 1 auto;
@@ -205,6 +206,7 @@
   --ss-expression: #7fd6e0;
   --ss-bar: #7d8b98;
   --ss-number: #f2a67c;
+  --ss-comment: #8b98a5;
 }
 
 .staffscript-editor__host { flex: 1 1 auto; min-width: 0; min-height: 0; }
@@ -224,6 +226,7 @@
 .staffscript-editor .ss-bar { color: var(--ss-bar); font-weight: 800; }
 .staffscript-editor .ss-bracket { color: var(--ss-bar); }
 .staffscript-editor .ss-number { color: var(--ss-number); font-weight: 600; }
+.staffscript-editor .ss-comment { color: var(--ss-comment); font-style: italic; }
 .staffscript-editor .ss-voiced { color: var(--ss-directive); font-weight: 800; }
 
 /* ---- Status bar ---- */

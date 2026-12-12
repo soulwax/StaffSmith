@@ -42,6 +42,7 @@ const STAFFSCRIPT_SNIPPETS = [
   { label: 'Use motif', value: 'use call' },
   { label: 'Repeat', value: 'repeat 2 {\n  D5 q, F5 q, A5 h\n}' },
   { label: 'Left hand', value: 'left {\n  C3 q, ::Cmaj7 h\n}' },
+  { label: 'Comment', value: '// note to self' },
   { label: 'Airy', value: '[airy flute]' },
 ] as const
 const CHORD_ROOTS = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'] as const

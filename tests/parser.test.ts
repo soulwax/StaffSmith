@@ -283,3 +283,29 @@ describe('readable StaffScript syntax', () => {
     expect(result.value.measures[0]?.events[0]).toMatchObject({ text: 'soft; airy' })
   })
 })
+
+describe('comments', () => {
+  it('ignores // line comments and /* block */ comments', () => {
+    const plain = parseScoreInput('notes', '@time=4/4\n@dur=q\nC4 D4 E4 F4 ;\nG4 w')
+    const commented = parseScoreInput('notes', '// intro\n@time=4/4 // meter\n@dur=q\nC4 D4 /* skip E4 */ E4 F4 ; // bar one\n/* multi\nline */ G4 w')
+    expect(commented.errors).toEqual([])
+    expect(commented.value.measures).toEqual(plain.value.measures)
+  })
+
+  it('keeps comment markers inside quotes and brackets', () => {
+    const result = parseScoreInput('notes', '@title="Live // Lunch"\n@dur=w\n[sul pont. // bridge] C4')
+    expect(result.errors).toEqual([])
+    expect(result.value.metadata.title).toBe('Live // Lunch')
+  })
+
+  it('keeps error positions aligned with the original text', () => {
+    const result = parseScoreInput('notes', '// comment first\nC4 q Zz9')
+    expect(result.ok).toBe(false)
+    expect(result.errors[0]?.line).toBe(2)
+  })
+
+  it('does not treat a commented-out left block as a second staff', () => {
+    const result = parseScoreInput('notes', '@dur=w\nC4 // left { C3 }\n')
+    expect(result.value.leftHand).toBeUndefined()
+  })
+})
