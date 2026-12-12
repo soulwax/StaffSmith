@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { SectionCard } from '../../components/SectionCard'
 import {
   CHORD_SYNTAX_EXAMPLES,
@@ -6,6 +7,7 @@ import {
   HAIRPIN_TOKENS,
   NOTE_SYNTAX_EXAMPLES,
 } from '../../music/parser/syntaxGuide'
+import { Tutorial } from './Tutorial'
 import './SyntaxHelp.css'
 
 const STAFFSCRIPT_FEATURES = [
@@ -47,9 +49,44 @@ mp [airy flute]
 @motif call = ( D5 q, F5 q, A5 h )
 section intro { use call ; < G5 q, A5 q, B5 q, A5 q }`
 
+type HelpTab = 'tutorial' | 'reference'
+
+const HELP_TABS: Array<{ id: HelpTab, label: string }> = [
+  { id: 'tutorial', label: 'Tutorial' },
+  { id: 'reference', label: 'Reference' },
+]
+
 export function SyntaxHelp() {
+  const [tab, setTab] = useState<HelpTab>('tutorial')
+
   return (
     <SectionCard title="StaffScript Syntax">
+      <div className="help-tabs" role="tablist" aria-label="Help sections">
+        {HELP_TABS.map((entry) => (
+          <button
+            key={entry.id}
+            type="button"
+            role="tab"
+            id={`help-tab-${entry.id}`}
+            aria-selected={tab === entry.id}
+            aria-controls="help-panel"
+            className={tab === entry.id ? 'help-tabs__tab is-active' : 'help-tabs__tab'}
+            onClick={() => setTab(entry.id)}
+          >
+            {entry.label}
+          </button>
+        ))}
+      </div>
+      <div id="help-panel" role="tabpanel" aria-labelledby={`help-tab-${tab}`}>
+        {tab === 'tutorial' ? <Tutorial /> : <SyntaxReference />}
+      </div>
+    </SectionCard>
+  )
+}
+
+function SyntaxReference() {
+  return (
+    <>
       <div className="syntax-hero">
         <div>
           <p className="syntax-eyebrow">StaffScript .staff</p>
@@ -210,6 +247,6 @@ export function SyntaxHelp() {
           {CHORD_SYNTAX_EXAMPLES.map((example) => <code key={example}>{example}</code>)}
         </div>
       </div>
-    </SectionCard>
+    </>
   )
 }

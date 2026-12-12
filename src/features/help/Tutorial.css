@@ -1,0 +1,308 @@
+.tutorial {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+
+.tutorial-digest,
+.tutorial-lesson {
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid rgba(54, 76, 62, 0.14);
+  border-radius: 8px;
+  background: rgba(255, 255, 252, 0.72);
+}
+
+.tutorial h3 {
+  margin: 0 0 6px;
+  color: #22342d;
+  font-size: 1rem;
+}
+
+.tutorial-digest {
+  border-color: rgba(21, 81, 70, 0.22);
+  background: linear-gradient(135deg, rgba(21, 81, 70, 0.07), rgba(31, 177, 196, 0.1)), rgba(255, 255, 252, 0.82);
+}
+
+.tutorial-digest ol {
+  margin: 0;
+  padding-left: 0;
+  list-style: none;
+  display: grid;
+  gap: 6px;
+}
+
+.tutorial-digest li {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  justify-content: space-between;
+  font-size: 0.88rem;
+  line-height: 1.4;
+  color: #3d4d46;
+}
+
+.tutorial-digest button,
+.tutorial-code__copy {
+  flex: none;
+  min-height: 26px;
+  padding: 3px 10px;
+  border: 1px solid rgba(25, 155, 140, 0.3);
+  border-radius: 999px;
+  background: #fff;
+  color: #0f5f5a;
+  font-size: 0.74rem;
+  font-weight: 760;
+  cursor: pointer;
+}
+
+.tutorial-lesson header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.tutorial-lesson__number {
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  flex: none;
+  border-radius: 50%;
+  background: rgba(25, 155, 140, 0.14);
+  color: #0f5f5a;
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+
+.tutorial-lesson > p {
+  margin: 8px 0 10px;
+  color: #4f5f58;
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.tutorial-after {
+  margin: 8px 0 0;
+  color: #687363;
+  font-size: 0.86rem;
+  line-height: 1.5;
+}
+
+.tutorial-code {
+  position: relative;
+  min-width: 0;
+}
+
+.tutorial-code pre {
+  margin: 0;
+  padding: 12px;
+  overflow-x: auto;
+  border-radius: 8px;
+  background: #f1f5f3;
+  color: #182820;
+}
+
+.tutorial-code code {
+  font-family: "Cascadia Code", "SFMono-Regular", Consolas, monospace;
+  font-size: 0.82rem;
+  line-height: 1.5;
+  white-space: pre;
+}
+
+.tutorial-code__copy {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 1;
+}
+
+.tutorial-quirks {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-left: 3px solid #d98a1f;
+  border-radius: 6px;
+  background: rgba(217, 138, 31, 0.08);
+}
+
+.tutorial-quirks strong {
+  display: block;
+  margin-bottom: 4px;
+  color: #8a5410;
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.tutorial-quirks ul {
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 5px;
+}
+
+.tutorial-quirks li {
+  color: #4a3b22;
+  font-size: 0.86rem;
+  line-height: 1.45;
+}
+
+.tutorial-chords {
+  margin-top: 12px;
+  display: grid;
+  gap: 8px;
+}
+
+.tutorial-chords h4 {
+  margin: 4px 0 0;
+  color: #22342d;
+  font-size: 0.88rem;
+}
+
+.tutorial-chords p {
+  margin: 0;
+  color: #687363;
+  font-size: 0.84rem;
+}
+
+.tutorial-chords dl {
+  margin: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.tutorial-chords dt {
+  color: #3d4d46;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.tutorial-chords dd {
+  margin: 2px 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.tutorial code {
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: rgba(25, 155, 140, 0.09);
+  color: #182820;
+  font-family: "Cascadia Code", "SFMono-Regular", Consolas, monospace;
+  font-size: 0.78rem;
+  overflow-wrap: anywhere;
+}
+
+.tutorial-mistakes {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 6px;
+}
+
+.tutorial-mistakes li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.82rem;
+}
+
+.tutorial-mistakes small {
+  flex-basis: 100%;
+  color: #687363;
+}
+
+.tutorial-wrong {
+  background: rgba(190, 60, 60, 0.1) !important;
+  color: #8f2a2a !important;
+  text-decoration: line-through;
+}
+
+.tutorial-unsupported {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 8px;
+}
+
+.tutorial-unsupported li {
+  display: grid;
+  gap: 4px;
+  font-size: 0.86rem;
+  color: #4f5f58;
+}
+
+.tutorial-table {
+  display: grid;
+  gap: 6px;
+  font-size: 0.84rem;
+}
+
+.tutorial-table__head,
+.tutorial-table__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) minmax(0, 1.2fr);
+  gap: 10px;
+  padding: 8px 0;
+  border-bottom: 1px solid rgba(54, 76, 62, 0.1);
+  color: #4f5f58;
+  line-height: 1.4;
+}
+
+.tutorial-table__head {
+  color: #22342d;
+  font-weight: 760;
+}
+
+.tutorial-table__row code {
+  white-space: normal;
+}
+
+@media (max-width: 700px) {
+  .tutorial-table__head {
+    display: none;
+  }
+
+  .tutorial-table__row {
+    grid-template-columns: 1fr;
+  }
+
+  .tutorial-digest li {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+[data-theme='dark'] .tutorial h3,
+[data-theme='dark'] .tutorial-chords h4,
+[data-theme='dark'] .tutorial-table__head { color: #e3edf4; }
+
+[data-theme='dark'] .tutorial-digest,
+[data-theme='dark'] .tutorial-lesson,
+[data-theme='dark'] .tutorial-code pre { background: #243440; border-color: #435665; }
+
+[data-theme='dark'] .tutorial-digest li,
+[data-theme='dark'] .tutorial-lesson > p,
+[data-theme='dark'] .tutorial-table__head,
+[data-theme='dark'] .tutorial-table__row,
+[data-theme='dark'] .tutorial-unsupported li,
+[data-theme='dark'] .tutorial-chords dt { color: #c5d5df; }
+
+[data-theme='dark'] .tutorial-after,
+[data-theme='dark'] .tutorial-chords p,
+[data-theme='dark'] .tutorial-mistakes small { color: #9fb3c0; }
+
+[data-theme='dark'] .tutorial-code pre,
+[data-theme='dark'] .tutorial-code code,
+[data-theme='dark'] .tutorial code { color: #e3edf4; background: #2e4150; }
+
+[data-theme='dark'] .tutorial-digest button,
+[data-theme='dark'] .tutorial-code__copy { background: #2a3a47; color: #9fe0d8; border-color: #3d6a66; }
+
+[data-theme='dark'] .tutorial-quirks { background: rgba(217, 138, 31, 0.14); }
+[data-theme='dark'] .tutorial-quirks li { color: #f0dcb8; }
+[data-theme='dark'] .tutorial-quirks strong { color: #f0b860; }
