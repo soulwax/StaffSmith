@@ -164,3 +164,20 @@
 @media screen and (max-width: 1100px) {
   .layout, [data-theme='dark'] .layout { padding: 8px; gap: 8px; }
 }
+
+/* Composer: toolbar, note-entry tabs and embedded editor follow the mellow palette in both themes. */
+@media screen {
+  .editor-builder select, .toolbar-stepper, [data-theme='dark'] .editor-builder select, [data-theme='dark'] .toolbar-stepper {
+    background: var(--mellow-panel); border-color: var(--mellow-border); color: var(--mellow-ink); border-radius: 10px;
+  }
+  .entry-tabs, [data-theme='dark'] .entry-tabs { background: var(--mellow-hover); border: 0; border-radius: 11px; padding: 2px; }
+  .entry-tabs button, [data-theme='dark'] .entry-tabs button { border: 0; background: transparent; color: var(--mellow-muted); border-radius: 9px; }
+  .entry-tabs button:hover, [data-theme='dark'] .entry-tabs button:hover { color: var(--mellow-ink); }
+  .entry-tabs button.is-active, [data-theme='dark'] .entry-tabs button.is-active { background: var(--mellow-panel); color: var(--mellow-accent); box-shadow: 0 1px 3px rgba(0, 0, 0, .12); }
+  .editor-builder .builder-icon-button, [data-theme='dark'] .editor-builder .builder-icon-button { border: 0; background: transparent; }
+  .toolbar-stepper strong, [data-theme='dark'] .toolbar-stepper strong { background: transparent; color: var(--mellow-ink); }
+  .editor-input-area.staffscript-editor, [data-theme='dark'] .editor-input-area.staffscript-editor { background: var(--mellow-input); border: 1px solid var(--mellow-border); border-radius: 12px; }
+  .editor-statusbar, [data-theme='dark'] .editor-statusbar { color: var(--mellow-muted); }
+  .editor-builder, [data-theme='dark'] .editor-builder { background: var(--mellow-raised); border-radius: 12px; }
+  .editor-builder .builder-group, [data-theme='dark'] .editor-builder .builder-group { border: 0; padding: 0; }
+}

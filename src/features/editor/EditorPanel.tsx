@@ -1,13 +1,11 @@
 import { Minus, Play, Plus } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState } from 'react'
-import type { KeyboardEvent } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { SectionCard } from '../../components/SectionCard'
 import type { DurationSymbol, InputMode, ParseError } from '../../music/model/types'
 import { DURATION_UNITS, FULL_MEASURE_UNITS, getMeasureCapacityUnits, parseDuration } from '../../music/theory/duration'
 import { parseTimeSignature } from '../../music/theory/signatures'
 import type { ExamplePreset } from './examples'
-import { getCompletions, type Completion } from './completions'
-import { highlightNotation } from './highlighting'
+import { StaffScriptEditor, type StaffScriptEditorHandle } from './cm/StaffScriptEditor'
 import './EditorPanel.css'
 
 type EditorPanelProps = {
@@ -22,17 +20,17 @@ type EditorPanelProps = {
 
 const NOTE_STEPS = ['C', 'D', 'E', 'F', 'G', 'A', 'B'] as const
 const ACCIDENTALS = [
-  { label: 'Natural', value: '' },
-  { label: 'Sharp', value: '#' },
-  { label: 'Flat', value: 'b' },
+  { label: 'Natural', symbol: '♮', value: '' },
+  { label: 'Sharp', symbol: '♯', value: '#' },
+  { label: 'Flat', symbol: '♭', value: 'b' },
 ] as const
-const DURATIONS: Array<{ label: string, value: DurationSymbol }> = [
-  { label: 'Whole', value: 'w' },
-  { label: 'Half', value: 'h' },
-  { label: 'Quarter', value: 'q' },
-  { label: 'Eighth', value: '8' },
-  { label: '16th', value: '16' },
-  { label: '32nd', value: '32' },
+const DURATIONS: Array<{ label: string, short: string, value: DurationSymbol }> = [
+  { label: 'Whole note', short: '1', value: 'w' },
+  { label: 'Half note', short: '1/2', value: 'h' },
+  { label: 'Quarter note', short: '1/4', value: 'q' },
+  { label: 'Eighth note', short: '1/8', value: '8' },
+  { label: 'Sixteenth note', short: '1/16', value: '16' },
+  { label: 'Thirty-second note', short: '1/32', value: '32' },
 ]
 const DYNAMICS = ['pp', 'p', 'mp', 'mf', 'f', 'ff'] as const
 const EXPRESSIONS = ['dolce', 'legato', 'staccato', 'tenuto', 'cantabile', 'espressivo', 'rit.', 'accel.'] as const
@@ -43,6 +41,7 @@ const STAFFSCRIPT_SNIPPETS = [
   { label: 'Motif', value: '@motif call = ( D5 q, F5 q, A5 h )' },
   { label: 'Use motif', value: 'use call' },
   { label: 'Repeat', value: 'repeat 2 {\n  D5 q, F5 q, A5 h\n}' },
+  { label: 'Left hand', value: 'left {\n  C3 q, ::Cmaj7 h\n}' },
   { label: 'Airy', value: '[airy flute]' },
 ] as const
 const CHORD_ROOTS = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'] as const
@@ -173,6 +172,29 @@ function makeMeasureFillToken(input: string) {
   return `${rests.join(', ')} ;`
 }
 
+type EntryTab = 'notes' | 'chords' | 'marks'
+const ENTRY_TABS: Array<{ id: EntryTab, label: string }> = [
+  { id: 'notes', label: 'Notes' },
+  { id: 'chords', label: 'Chords' },
+  { id: 'marks', label: 'Marks' },
+]
+const ENTRY_STORAGE_KEY = 'staffsmith.entry-panel'
+
+function readEntryPreference(): { open: boolean, tab: EntryTab } {
+  try {
+    const stored = JSON.parse(window.localStorage.getItem(ENTRY_STORAGE_KEY) ?? 'null') as { open?: boolean, tab?: string } | null
+    const tab = ENTRY_TABS.find((entry) => entry.id === stored?.tab)?.id ?? 'notes'
+    return { open: stored?.open ?? true, tab }
+  } catch {
+    return { open: true, tab: 'notes' }
+  }
+}
+
+function formatBeats(units: number) {
+  const beats = units / DURATION_UNITS.q
+  return Number.isInteger(beats) ? String(beats) : beats.toFixed(2).replace(/0+$/, '')
+}
+
 export function EditorPanel({
   examples,
   input,
@@ -182,169 +204,57 @@ export function EditorPanel({
   onRender,
   onSelectExample,
 }: EditorPanelProps) {
-  const textareaRef = useRef<HTMLTextAreaElement | null>(null)
-  const highlightRef = useRef<HTMLPreElement | null>(null)
-  const highlights = useMemo(() => highlightNotation(input), [input])
-  const highlightedSource = []
-  let previousEnd = 0
-  for (const token of highlights) {
-    highlightedSource.push(input.slice(previousEnd, token.start))
-    highlightedSource.push(<span key={token.start} className={token.className}>{input.slice(token.start, token.end)}</span>)
-    previousEnd = token.end
-  }
-  highlightedSource.push(input.slice(previousEnd))
-
-  useEffect(() => {
-    const textarea = textareaRef.current
-    const highlight = highlightRef.current
-    if (!textarea || !highlight) return
-    const syncSize = () => {
-      highlight.style.width = `${textarea.clientWidth}px`
-      highlight.style.height = `${textarea.clientHeight}px`
-      highlight.scrollTop = textarea.scrollTop
-      highlight.scrollLeft = textarea.scrollLeft
-    }
-    syncSize()
-    const observer = new ResizeObserver(syncSize)
-    observer.observe(textarea)
-    return () => observer.disconnect()
-  }, [])
-  const [builderOpen, setBuilderOpen] = useState(false)
+  const editorRef = useRef<StaffScriptEditorHandle | null>(null)
+  const [{ open: entryOpen, tab: entryTab }, setEntry] = useState(readEntryPreference)
   const [duration, setDuration] = useState<DurationSymbol>('q')
   const [octave, setOctave] = useState(4)
   const [accidental, setAccidental] = useState<(typeof ACCIDENTALS)[number]['value']>('')
   const [chordRoot, setChordRoot] = useState<(typeof CHORD_ROOTS)[number]>('C')
   const [chordQuality, setChordQuality] = useState<(typeof CHORD_QUALITIES)[number]['value']>('maj7')
-  const [completionState, setCompletionState] = useState<{ items: Completion[], selected: number } | null>(null)
+  const [cursor, setCursor] = useState(0)
+
   useEffect(() => {
-    if (!completionState) return
-    const list = document.getElementById('staffscript-completions')
-    const option = document.getElementById(`staffscript-completion-${completionState.selected}`)
-    if (!list || !option) return
-    if (option.offsetTop < list.scrollTop) list.scrollTop = option.offsetTop
-    else if (option.offsetTop + option.offsetHeight > list.scrollTop + list.clientHeight) {
-      list.scrollTop = option.offsetTop + option.offsetHeight - list.clientHeight
+    try {
+      window.localStorage.setItem(ENTRY_STORAGE_KEY, JSON.stringify({ open: entryOpen, tab: entryTab }))
+    } catch {
+      // Preference storage is optional.
     }
-  }, [completionState])
+  }, [entryOpen, entryTab])
 
-  const activeMeasureLabel = getActiveMeasureLabel(input)
+  const selection = () => editorRef.current?.getSelection() ?? { from: input.length, to: input.length }
 
-  const updateCompletions = (value: string, start: number, end: number, explicit = false) => {
-    const items = start === end ? getCompletions(value, start, mode, explicit) : []
-    setCompletionState(items.length ? { items, selected: 0 } : null)
+  const placeCursor = (position: number) => {
+    window.requestAnimationFrame(() => editorRef.current?.setCursor(position))
   }
 
-  const acceptCompletion = (item: Completion) => {
-    const next = input.slice(0, item.start) + item.insert + input.slice(item.end)
-    const cursor = item.start + (item.cursor ?? item.insert.length)
-    onDraftChange(mode, next)
-    setCompletionState(null)
-    requestAnimationFrame(() => {
-      textareaRef.current?.focus()
-      textareaRef.current?.setSelectionRange(cursor, cursor)
-    })
-  }
-
-  const handleCompletionKey = (event: KeyboardEvent<HTMLTextAreaElement>) => {
-    if (event.ctrlKey && event.code === 'Space') {
-      event.preventDefault()
-      updateCompletions(input, event.currentTarget.selectionStart, event.currentTarget.selectionEnd, true)
-      return
-    }
-    if (!completionState) return
-    if (event.key === 'ArrowLeft' || event.key === 'ArrowRight' || event.key === 'Home' || event.key === 'End') {
-      setCompletionState(null)
-      return
-    }
-    if (event.key === 'Escape') {
-      event.preventDefault()
-      setCompletionState(null)
-    } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-      event.preventDefault()
-      const direction = event.key === 'ArrowDown' ? 1 : -1
-      setCompletionState({ ...completionState, selected: (completionState.selected + direction + completionState.items.length) % completionState.items.length })
-    } else if ((event.key === 'Enter' || event.key === 'Tab') && !event.shiftKey && !event.ctrlKey && !event.altKey && !event.metaKey) {
-      const item = completionState.items[completionState.selected]
-      if (item) {
-        event.preventDefault()
-        acceptCompletion(item)
-      }
-    }
-  }
-
-  const insertToken = (token: string, nextMode = mode, smartRhythm?: { duration: DurationSymbol }) => {
-    const textarea = textareaRef.current
-    if (!textarea) {
-      const smartToken = smartRhythm ? makeSmartRhythmToken(input, token, smartRhythm.duration, false) : token
-      onDraftChange(nextMode, joinToken(input, smartToken, nextMode))
-      return
-    }
-
-    const selectionStart = textarea.selectionStart
-    const selectionEnd = textarea.selectionEnd
-    const before = input.slice(0, selectionStart)
-    const after = input.slice(selectionEnd)
+  const insertToken = (token: string, smartRhythm?: { duration: DurationSymbol }) => {
+    const { from, to } = selection()
+    const before = input.slice(0, from)
+    const after = input.slice(to)
     const smartToken = smartRhythm ? makeSmartRhythmToken(before, token, smartRhythm.duration, after.trim().length > 0) : token
-    const nextBefore = joinToken(before, smartToken, nextMode)
+    const nextBefore = joinToken(before, smartToken, mode)
     const needsTrailingSpace = after.length > 0 && !/^\s/.test(after)
-    const nextInput = `${nextBefore}${needsTrailingSpace ? ' ' : ''}${after}`
-    const nextCursor = nextBefore.length + (needsTrailingSpace ? 1 : 0)
-
-    onDraftChange(nextMode, nextInput)
-    window.requestAnimationFrame(() => {
-      textarea.focus()
-      textarea.setSelectionRange(nextCursor, nextCursor)
-    })
+    onDraftChange(mode, `${nextBefore}${needsTrailingSpace ? ' ' : ''}${after}`)
+    placeCursor(nextBefore.length + (needsTrailingSpace ? 1 : 0))
   }
 
-  const insertSnippet = (snippet: string, nextMode = mode) => {
-    const textarea = textareaRef.current
-    if (!textarea) {
-      onDraftChange(nextMode, joinToken(input, snippet, nextMode))
-      return
-    }
-
-    const selectionStart = textarea.selectionStart
-    const selectionEnd = textarea.selectionEnd
-    const before = input.slice(0, selectionStart)
-    const after = input.slice(selectionEnd)
+  const insertSnippet = (snippet: string) => {
+    const { from, to } = selection()
+    const before = input.slice(0, from)
+    const after = input.slice(to)
     const needsLeadingBreak = before.trim().length > 0 && !/[\s|;{]\s*$/.test(before) && snippet.includes('\n')
     const needsTrailingBreak = after.trim().length > 0 && snippet.includes('\n') && !/^\s/.test(after)
     const insertion = `${needsLeadingBreak ? '\n' : ''}${snippet}${needsTrailingBreak ? '\n' : ''}`
-    const nextInput = `${before}${insertion}${after}`
-    const nextCursor = before.length + insertion.length
-
-    onDraftChange(nextMode, nextInput)
-    window.requestAnimationFrame(() => {
-      textarea.focus()
-      textarea.setSelectionRange(nextCursor, nextCursor)
-    })
-  }
-
-  const handleSelectExample = (exampleId: string) => {
-    onSelectExample(exampleId)
-  }
-
-  const handleInputChange = (nextInput: string) => {
-    onDraftChange(mode, nextInput)
+    onDraftChange(mode, `${before}${insertion}${after}`)
+    placeCursor(before.length + insertion.length)
   }
 
   const insertNote = (step: (typeof NOTE_STEPS)[number]) => {
-    insertToken(`${step}${accidental}${octave} ${duration}`, mode, { duration })
-  }
-
-  const insertRest = () => {
-    insertToken(`R ${duration}`, mode, { duration })
+    insertToken(`${step}${accidental}${octave} ${duration}`, { duration })
   }
 
   const insertMeasureFill = () => {
-    const textarea = textareaRef.current
-    const source = textarea ? input.slice(0, textarea.selectionStart) : input
-    insertToken(makeMeasureFillToken(source), mode)
-  }
-
-  const insertChord = () => {
-    insertToken(`:${chordRoot}${chordQuality}`, mode)
+    insertToken(makeMeasureFillToken(input.slice(0, selection().from)))
   }
 
   const changeOctave = (step: number) => {
@@ -355,288 +265,251 @@ export function EditorPanel({
   const bpm = parsedBpm ?? 96
 
   const changeBpm = (step: number) => {
-    const next = Math.max(20, Math.min(300, bpm + step))
-    onDraftChange(mode, setBpmInInput(input, next))
+    onDraftChange(mode, setBpmInInput(input, Math.max(20, Math.min(300, bpm + step))))
   }
+
+  const before = input.slice(0, cursor)
+  const line = before.split('\n').length
+  const column = cursor - before.lastIndexOf('\n')
+  const measureUnits = getCurrentMeasureUnits(before)
+  const capacityUnits = getActiveMeasureCapacityUnits(input)
+  const activeMeasureLabel = getActiveMeasureLabel(input)
 
   return (
     <SectionCard title="StaffScript Composer" className="composer-card">
-      <div className="editor-toolbar">
-      <select
-        className="examples-select"
-        aria-label="Load example"
-        value=""
-        onChange={(event) => { if (event.target.value) handleSelectExample(event.target.value) }}
-      >
-        <option value="">Examples</option>
-        {examples.map((example) => <option key={example.id} value={example.id}>{example.label}</option>)}
-      </select>
-      <button
-        type="button"
-        className="builder-toggle"
-        onClick={() => setBuilderOpen((open) => !open)}
-        aria-expanded={builderOpen}
-        aria-controls="notation-builder"
-      >
-        {builderOpen ? 'Hide tools' : 'Notation tools'}
-      </button>
-      </div>
+      <div className="editor-toolbar" role="toolbar" aria-label="Composer toolbar">
+        <select
+          className="examples-select"
+          aria-label="Load example"
+          value=""
+          onChange={(event) => { if (event.target.value) onSelectExample(event.target.value) }}
+        >
+          <option value="">Examples</option>
+          {examples.map((example) => <option key={example.id} value={example.id}>{example.label}</option>)}
+        </select>
+        <select
+          className="examples-select"
+          aria-label="Insert snippet"
+          value=""
+          onChange={(event) => {
+            const snippet = STAFFSCRIPT_SNIPPETS.find((entry) => entry.label === event.target.value)
+            if (snippet) insertSnippet(snippet.value)
+          }}
+        >
+          <option value="">Insert…</option>
+          {STAFFSCRIPT_SNIPPETS.map((snippet) => <option key={snippet.label} value={snippet.label}>{snippet.label}</option>)}
+        </select>
 
-      <div id="notation-builder" className="editor-builder" aria-label="Notation builder" hidden={!builderOpen}>
-        <div className="builder-row">
-          <div className="builder-group builder-group--staffscript">
-            <span className="builder-label">StaffScript</span>
-            <div className="staffscript-snippet-strip">
-              {STAFFSCRIPT_SNIPPETS.map((snippet) => (
-                <button key={snippet.label} type="button" onClick={() => insertSnippet(snippet.value)}>
-                  {snippet.label}
-                </button>
-              ))}
-            </div>
-          </div>
+        <div className="toolbar-stepper" role="group" aria-label="Tempo">
+          <button type="button" className="builder-icon-button" onClick={() => changeBpm(-4)} aria-label="Slower">
+            <Minus size={13} aria-hidden="true" />
+          </button>
+          <strong className={parsedBpm === null ? 'builder-bpm builder-bpm--default' : 'builder-bpm'} title="Tempo in beats per minute">
+            {bpm}<small>bpm</small>
+          </strong>
+          <button type="button" className="builder-icon-button" onClick={() => changeBpm(4)} aria-label="Faster">
+            <Plus size={13} aria-hidden="true" />
+          </button>
         </div>
 
-        <>
-            <div className="builder-row builder-row--note-console">
-              <div className="builder-group builder-group--duration">
-                <span className="builder-label">Duration</span>
-                <div className="builder-segmented" role="group" aria-label="Note duration">
-                  {DURATIONS.map((entry) => (
-                    <button
-                      key={entry.value}
-                      type="button"
-                      className={duration === entry.value ? 'is-active' : undefined}
-                      onClick={() => setDuration(entry.value)}
-                      aria-pressed={duration === entry.value}
-                    >
-                      {entry.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
+        <span className="toolbar-spacer" />
+        <div className="entry-tabs" role="tablist" aria-label="Note entry">
+          {ENTRY_TABS.map((entry) => (
+            <button
+              key={entry.id}
+              type="button"
+              role="tab"
+              id={`entry-tab-${entry.id}`}
+              aria-selected={entryOpen && entryTab === entry.id}
+              aria-controls={`entry-panel-${entry.id}`}
+              className={entryOpen && entryTab === entry.id ? 'is-active' : undefined}
+              onClick={() => setEntry((current) => (
+                current.open && current.tab === entry.id ? { open: false, tab: entry.id } : { open: true, tab: entry.id }
+              ))}
+              title={entryOpen && entryTab === entry.id ? `Hide ${entry.label.toLowerCase()} entry` : `Show ${entry.label.toLowerCase()} entry`}
+            >
+              {entry.label}
+            </button>
+          ))}
+        </div>
+        <button type="button" className="render-button" onClick={() => onRender(mode, input)} title="Render score (Ctrl+Enter)">
+          <Play size={15} aria-hidden="true" />
+          Render
+        </button>
+      </div>
 
-              <div className="builder-group builder-group--octave">
-                <span className="builder-label">Octave</span>
+      <div id="notation-builder" className="editor-builder" hidden={!entryOpen}>
+        {entryTab === 'notes' ? (
+          <div className="entry-panel" role="tabpanel" id="entry-panel-notes" aria-labelledby="entry-tab-notes">
+            <div className="builder-group">
+              <span className="builder-label">Pitch</span>
+              <div className="pitch-grid" role="group" aria-label="Insert note">
+                {NOTE_STEPS.map((step) => (
+                  <button key={step} type="button" className={`pitch-button pitch-button--${step.toLowerCase()}`} onClick={() => insertNote(step)}>
+                    {step}{accidental}{octave}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="builder-group">
+              <span className="builder-label">Length</span>
+              <div className="builder-segmented" role="group" aria-label="Note duration">
+                {DURATIONS.map((entry) => (
+                  <button
+                    key={entry.value}
+                    type="button"
+                    className={duration === entry.value ? 'is-active' : undefined}
+                    onClick={() => setDuration(entry.value)}
+                    aria-pressed={duration === entry.value}
+                    aria-label={entry.label}
+                    title={entry.label}
+                  >
+                    {entry.short}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="builder-group">
+              <span className="builder-label">Accidental</span>
+              <div className="builder-segmented" role="group" aria-label="Accidental">
+                {ACCIDENTALS.map((entry) => (
+                  <button
+                    key={entry.label}
+                    type="button"
+                    className={accidental === entry.value ? 'is-active' : undefined}
+                    onClick={() => setAccidental(entry.value)}
+                    aria-pressed={accidental === entry.value}
+                    aria-label={entry.label}
+                    title={entry.label}
+                  >
+                    {entry.symbol}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="builder-group">
+              <span className="builder-label">Octave</span>
+              <div className="toolbar-stepper" role="group" aria-label="Octave">
                 <button type="button" className="builder-icon-button" onClick={() => changeOctave(-1)} aria-label="Lower octave">
-                  <Minus size={14} aria-hidden="true" />
+                  <Minus size={13} aria-hidden="true" />
                 </button>
                 <strong>{octave}</strong>
                 <button type="button" className="builder-icon-button" onClick={() => changeOctave(1)} aria-label="Raise octave">
-                  <Plus size={14} aria-hidden="true" />
+                  <Plus size={13} aria-hidden="true" />
                 </button>
               </div>
-
-              <div className="builder-group builder-group--accidental">
-                <span className="builder-label">Accidental</span>
-                <div className="builder-segmented" role="group" aria-label="Accidental">
-                  {ACCIDENTALS.map((entry) => (
-                    <button
-                      key={entry.label}
-                      type="button"
-                      className={accidental === entry.value ? 'is-active' : undefined}
-                      onClick={() => setAccidental(entry.value)}
-                      aria-pressed={accidental === entry.value}
-                    >
-                      {entry.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div className="builder-group builder-group--tools">
-                <span className="builder-label">Measure</span>
-                <button type="button" onClick={insertRest}>Pause</button>
-                <button type="button" onClick={insertMeasureFill}>Fill {activeMeasureLabel}</button>
-                <button type="button" onClick={() => insertToken(';')}>Bar</button>
-              </div>
             </div>
-
-            <div className="builder-row">
-              <div className="builder-group builder-group--pitch">
-                <span className="builder-label">Pitch</span>
-                <div className="pitch-grid" role="group" aria-label="Insert note">
-                  {NOTE_STEPS.map((step) => (
-                    <button key={step} type="button" className={`pitch-button pitch-button--${step.toLowerCase()}`} onClick={() => insertNote(step)}>
-                      {step}{accidental}{octave}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </div>
-          </>
-          <>
-            <div className="builder-row builder-row--chord-console">
-              <div className="builder-group builder-group--roots">
-                <span className="builder-label">Root</span>
-                <div className="chord-root-grid" role="group" aria-label="Chord root">
-                  {CHORD_ROOTS.map((root) => (
-                    <button
-                      key={root}
-                      type="button"
-                      className={root === chordRoot ? 'is-active' : undefined}
-                      onClick={() => setChordRoot(root)}
-                      aria-pressed={root === chordRoot}
-                    >
-                      {root}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div className="builder-group builder-group--quality">
-                <span className="builder-label">Quality</span>
-                <div className="quality-grid" role="group" aria-label="Chord quality">
-                  {CHORD_QUALITIES.map((quality) => (
-                    <button
-                      key={quality.label}
-                      type="button"
-                      className={quality.value === chordQuality ? 'is-active' : undefined}
-                      onClick={() => setChordQuality(quality.value)}
-                      aria-pressed={quality.value === chordQuality}
-                    >
-                      {quality.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div className="builder-group builder-group--tools">
-                <span className="builder-label">Chord</span>
-                <button type="button" onClick={insertChord}>{chordRoot}{chordQuality}</button>
-                <button type="button" onClick={() => insertToken(';')}>Bar</button>
-              </div>
-            </div>
-
-            <div className="builder-row">
-              <div className="builder-group builder-group--progression">
-                <span className="builder-label">Progression</span>
-                <div className="progression-strip">
-                  {CHORD_PROGRESSIONS.map((progression) => (
-                    <button key={progression.label} type="button" onClick={() => insertToken(progression.value.replace(/(^|[\s|;])([A-G][^\s|;]*)/g, '$1:$2'), mode)}>
-                      {progression.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </div>
-          </>
-
-        <div className="builder-row builder-row--expression-console">
-          <div className="builder-group">
-            <span className="builder-label">Dynamics</span>
-            <div className="token-strip" role="group" aria-label="Dynamics">
-              {DYNAMICS.map((dynamic) => (
-                <button key={dynamic} type="button" onClick={() => insertToken(dynamic)}>
-                  {dynamic}
-                </button>
-              ))}
+            <div className="builder-group">
+              <span className="builder-label">Measure</span>
+              <button type="button" onClick={() => insertToken(`R ${duration}`, { duration })} title="Insert a rest of the chosen length">Rest</button>
+              <button type="button" onClick={insertMeasureFill} title="Fill the rest of this bar with rests">Fill {activeMeasureLabel}</button>
+              <button type="button" onClick={() => insertToken(';')} title="Insert a bar line">Bar</button>
             </div>
           </div>
+        ) : null}
 
-          <div className="builder-group">
-            <span className="builder-label">Expression</span>
-            <div className="token-strip" role="group" aria-label="Expression">
-              {EXPRESSIONS.map((expression) => (
-                <button key={expression} type="button" onClick={() => insertToken(expression)}>
-                  {expression}
-                </button>
-              ))}
-              <button type="button" onClick={() => insertToken('<')}>cresc</button>
-              <button type="button" onClick={() => insertToken('>')}>dim</button>
-              <button type="button" onClick={() => insertToken('(')}>slur start</button>
-              <button type="button" onClick={() => insertToken(')')}>slur end</button>
+        {entryTab === 'chords' ? (
+          <div className="entry-panel" role="tabpanel" id="entry-panel-chords" aria-labelledby="entry-tab-chords">
+            <div className="builder-group">
+              <span className="builder-label">Chord</span>
+              <select aria-label="Chord root" value={chordRoot} onChange={(event) => setChordRoot(event.target.value as typeof chordRoot)}>
+                {CHORD_ROOTS.map((root) => <option key={root} value={root}>{root}</option>)}
+              </select>
+              <select aria-label="Chord quality" value={chordQuality} onChange={(event) => setChordQuality(event.target.value as typeof chordQuality)}>
+                {CHORD_QUALITIES.map((quality) => <option key={quality.label} value={quality.value}>{quality.label}</option>)}
+              </select>
             </div>
-          </div>
-
-          <div className="builder-group builder-group--tempo">
-            <span className="builder-label">Tempo</span>
-            <button type="button" className="builder-icon-button" onClick={() => changeBpm(-4)} aria-label="Slower">
-              <Minus size={14} aria-hidden="true" />
-            </button>
-            <strong className={parsedBpm === null ? 'builder-bpm builder-bpm--default' : 'builder-bpm'}>
-              {bpm}
-            </strong>
-            <button type="button" className="builder-icon-button" onClick={() => changeBpm(4)} aria-label="Faster">
-              <Plus size={14} aria-hidden="true" />
-            </button>
-            <span className="builder-bpm-unit">BPM</span>
-          </div>
-        </div>
-      </div>
-
-      <label className="visually-hidden" htmlFor="staffsmith-input">
-        StaffScript source
-      </label>
-      <div className="editor-input-area">
-      <pre className="editor-highlight" ref={highlightRef} aria-hidden="true">{highlightedSource}{input.endsWith('\n') ? '\n' : ''}</pre>
-      <textarea
-        ref={textareaRef}
-        id="staffsmith-input"
-        className="editor-textarea"
-        rows={12}
-        value={input}
-        onChange={(event) => {
-          handleInputChange(event.target.value)
-          updateCompletions(event.target.value, event.target.selectionStart, event.target.selectionEnd)
-        }}
-        onScroll={(event) => {
-          if (highlightRef.current) {
-            highlightRef.current.scrollTop = event.currentTarget.scrollTop
-            highlightRef.current.scrollLeft = event.currentTarget.scrollLeft
-          }
-        }}
-        onKeyDown={handleCompletionKey}
-        onClick={(event) => updateCompletions(input, event.currentTarget.selectionStart, event.currentTarget.selectionEnd)}
-        onBlur={() => setCompletionState(null)}
-        aria-autocomplete="list"
-        aria-controls={completionState ? 'staffscript-completions' : undefined}
-        aria-activedescendant={completionState ? `staffscript-completion-${completionState.selected}` : undefined}
-        aria-describedby="staffscript-completion-help"
-        placeholder={'@dur=q\n:Cmaj7 C4, E4, G4 h'}
-      />
-
-      {completionState ? (
-        <div className="completion-panel">
-          <div className="completion-panel__header">Suggestions <span>↑ ↓ select · Enter or Tab insert · Esc close</span></div>
-          <div id="staffscript-completions" className="completion-list" role="listbox" aria-label="StaffScript suggestions">
-            {completionState.items.map((item, index) => (
-              <div
-                id={`staffscript-completion-${index}`}
-                key={`${item.label}-${item.detail}`}
-                role="option"
-                aria-selected={index === completionState.selected}
-                className={index === completionState.selected ? 'completion-option is-active' : 'completion-option'}
-                onMouseDown={(event) => event.preventDefault()}
-                onClick={() => acceptCompletion(item)}
-                onMouseEnter={() => setCompletionState({ ...completionState, selected: index })}
+            <div className="builder-group">
+              <span className="builder-label">Insert as</span>
+              <button type="button" onClick={() => insertToken(`:${chordRoot}${chordQuality}`)} title="A chord symbol above the staff">
+                Symbol <code>:{chordRoot}{chordQuality}</code>
+              </button>
+              <button type="button" onClick={() => insertToken(`::${chordRoot}${chordQuality} ${duration}`, { duration })} title="Stacked notes on the staff, e.g. for a left hand">
+                Notes <code>::{chordRoot}{chordQuality}</code>
+              </button>
+            </div>
+            <div className="builder-group">
+              <span className="builder-label">Progression</span>
+              <select
+                aria-label="Insert chord progression"
+                value=""
+                onChange={(event) => {
+                  const progression = CHORD_PROGRESSIONS.find((entry) => entry.label === event.target.value)
+                  if (progression) insertToken(progression.value.replace(/(^|[\s|;])([A-G][^\s|;]*)/g, '$1:$2'))
+                }}
               >
-                <code>{item.label}</code><span>{item.detail}</span>
-              </div>
-            ))}
+                <option value="">Choose…</option>
+                {CHORD_PROGRESSIONS.map((progression) => <option key={progression.label} value={progression.label}>{progression.label}</option>)}
+              </select>
+            </div>
           </div>
-        </div>
-      ) : null}
-      </div>
-      <div className="notation-legend" aria-label="Notation colors: notes by letter; chords by quality">
-        <span>Notes</span>
-        {NOTE_STEPS.map((step) => <span key={step} className={`notation-note notation-note--${step.toLowerCase()}`}>{step}</span>)}
-        <span className="notation-legend__separator" aria-hidden="true">·</span>
-        <span>Chords</span>
-        <span className="notation-chord notation-chord--gold">major</span>
-        <span className="notation-chord notation-chord--silver">minor</span>
-        <span className="notation-chord notation-chord--copper">dominant</span>
-        <span className="notation-chord notation-chord--steel">other</span>
-      </div>
-      <p id="staffscript-completion-help" className="completion-help">Suggestions appear as you type. Press Ctrl+Space to browse.</p>
+        ) : null}
 
-      <div className="editor-actions">
-        <button type="button" className="render-button" onClick={() => onRender(mode, input)}>
-          <Play size={16} aria-hidden="true" />
-          Render
-        </button>
-        <p className={errors.length > 0 ? 'helper-text helper-text--error' : 'helper-text'}>
-          Notes, rests and chords: :Cmaj7 C4 q, E4 q, G4 h
-        </p>
+        {entryTab === 'marks' ? (
+          <div className="entry-panel" role="tabpanel" id="entry-panel-marks" aria-labelledby="entry-tab-marks">
+            <div className="builder-group">
+              <span className="builder-label">Dynamics</span>
+              <div className="builder-segmented" role="group" aria-label="Dynamics">
+                {DYNAMICS.map((dynamic) => (
+                  <button key={dynamic} type="button" className="dynamic-button" onClick={() => insertToken(dynamic)}>{dynamic}</button>
+                ))}
+              </div>
+            </div>
+            <div className="builder-group">
+              <span className="builder-label">Shape</span>
+              <button type="button" onClick={() => insertToken('<')} title="Crescendo">cresc.</button>
+              <button type="button" onClick={() => insertToken('>')} title="Diminuendo">dim.</button>
+              <button type="button" onClick={() => insertToken('(')} title="Start a slur">( slur</button>
+              <button type="button" onClick={() => insertToken(')')} title="End a slur">slur )</button>
+            </div>
+            <div className="builder-group">
+              <span className="builder-label">Expression</span>
+              <select
+                aria-label="Insert expression"
+                value=""
+                onChange={(event) => { if (event.target.value) insertToken(event.target.value) }}
+              >
+                <option value="">Choose…</option>
+                {EXPRESSIONS.map((expression) => <option key={expression} value={expression}>{expression}</option>)}
+              </select>
+            </div>
+          </div>
+        ) : null}
+      </div>
+
+      <div className="editor-input-area staffscript-editor">
+        <StaffScriptEditor
+          ref={editorRef}
+          value={input}
+          mode={mode}
+          errors={errors}
+          placeholder={'@dur=q\n:Cmaj7 C4, E4, G4 h'}
+          onChange={(next) => onDraftChange(mode, next)}
+          onRender={() => onRender(mode, input)}
+          onCursorChange={setCursor}
+        />
+      </div>
+
+      <div className="editor-statusbar">
+        <span className="statusbar-item" title="Cursor position">Ln {line}, Col {column}</span>
+        <span className="statusbar-item" title="Beats already filled in the bar at the cursor">
+          Bar {formatBeats(measureUnits % capacityUnits === 0 && measureUnits > 0 ? capacityUnits : measureUnits)} / {formatBeats(capacityUnits)} beats
+        </span>
+        <span className="notation-legend" aria-label="Notation colors: notes by letter; chords by quality">
+          {NOTE_STEPS.map((step) => <span key={step} className={`notation-note notation-note--${step.toLowerCase()}`}>{step}</span>)}
+          <span className="notation-chord notation-chord--gold">maj</span>
+          <span className="notation-chord notation-chord--silver">min</span>
+          <span className="notation-chord notation-chord--copper">7</span>
+        </span>
+        <span className="toolbar-spacer" />
+        <span
+          role="status"
+          className={errors.length > 0 ? 'statusbar-item statusbar-item--error' : 'statusbar-item'}
+          title={errors[0]?.message}
+        >
+          {errors.length > 0 ? `${errors.length} problem${errors.length === 1 ? '' : 's'}: ${errors[0]?.message ?? ''}` : 'No problems'}
+        </span>
+        <span className="statusbar-item statusbar-item--hint">Ctrl+Enter render · Ctrl+Space suggest</span>
       </div>
     </SectionCard>
   )

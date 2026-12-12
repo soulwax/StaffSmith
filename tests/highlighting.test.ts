@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { highlightNotation } from '../src/features/editor/highlighting'
+import { highlightNotation, highlightStaffScript } from '../src/features/editor/highlighting'
 
 function tokens(source: string) {
   return highlightNotation(source).map(({ start, end, className }) => [source.slice(start, end), className])
@@ -37,5 +37,41 @@ describe('semicolon bars', () => {
     const input = ':Cmaj7 C4;:G7 G4'
     const tokens = highlightNotation(input).map(({ start, end }) => input.slice(start, end))
     expect(tokens).toEqual([':Cmaj7', 'C4', ':G7', 'G4'])
+  })
+})
+
+describe('full StaffScript highlighting', () => {
+  const classes = (source: string) => highlightStaffScript(source).map(({ start, end, className }) => [source.slice(start, end), className])
+
+  it('tags directives, values, keywords, names and brackets', () => {
+    expect(classes('@title="Hi"\n@key=Dm\nsection A {\n  use A\n}')).toEqual([
+      ['@title', 'ss-directive'], ['"Hi"', 'ss-string'],
+      ['@key', 'ss-directive'], ['Dm', 'ss-value'],
+      ['section', 'ss-keyword'], ['A', 'ss-name'], ['{', 'ss-bracket'],
+      ['use', 'ss-keyword'], ['A', 'ss-name'], ['}', 'ss-bracket'],
+    ])
+  })
+
+  it('tags durations only after notes and rests, plus dynamics, hairpins, bars and expressions', () => {
+    expect(classes('mf C4 q ; R 8 < D4 h [warm] >')).toEqual([
+      ['mf', 'ss-dynamic'], ['C4', 'notation-note notation-note--c'], ['q', 'ss-duration'], [';', 'ss-bar'],
+      ['R', 'ss-rest'], ['8', 'ss-duration'], ['<', 'ss-hairpin'],
+      ['D4', 'notation-note notation-note--d'], ['h', 'ss-duration'], ['[warm]', 'ss-expression'], ['>', 'ss-hairpin'],
+    ])
+  })
+
+  it('marks voiced chords and the left-hand keyword', () => {
+    expect(classes('left { ::Cmaj7 h }')).toEqual([
+      ['left', 'ss-keyword'], ['{', 'ss-bracket'],
+      ['::', 'ss-voiced'], ['Cmaj7', 'notation-chord notation-chord--gold'], ['h', 'ss-duration'], ['}', 'ss-bracket'],
+    ])
+  })
+
+  it('names motifs and keeps their body highlighted', () => {
+    expect(classes('@motif call = ( D5 q )\n@echo = ( E4 h )')).toEqual([
+      ['@motif', 'ss-directive'], ['call', 'ss-name'], ['(', 'ss-bracket'],
+      ['D5', 'notation-note notation-note--d'], ['q', 'ss-duration'], [')', 'ss-bracket'],
+      ['@echo', 'ss-name'], ['(', 'ss-bracket'], ['E4', 'notation-note notation-note--e'], ['h', 'ss-duration'], [')', 'ss-bracket'],
+    ])
   })
 })

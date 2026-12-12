@@ -38,6 +38,8 @@ type ZoomableDisplay = {
     MinSkyBottomDistBetweenSystems: number
     RenderMeasureNumbers: boolean
     RenderXMeasuresPerLineAkaSystem: number
+    PageLeftMargin: number
+    PageRightMargin: number
   }
 }
 
