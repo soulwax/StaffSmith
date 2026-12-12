@@ -81,6 +81,15 @@ declare global {
 }
 
 const BASE_PREVIEW_ZOOM = 0.84
+const DARK_PAPER_KEY = 'staffsmith.dark-paper'
+
+function readDarkPaperPreference() {
+  try {
+    return window.localStorage.getItem(DARK_PAPER_KEY) !== '0'
+  } catch {
+    return true
+  }
+}
 const DEFAULT_GRAND_STAFF_ZOOM_FACTOR = 0.86
 const FIXED_ENGRAVING_WIDTH = 720
 const UNTITLED_SCORE_TITLE = 'Untitled sketch'
@@ -529,6 +538,7 @@ export function ScorePreview({
   const [pageIndex, setPageIndex] = useState(0)
   const [pageCount, setPageCount] = useState(1)
   const [showTitle, setShowTitle] = useState(true)
+  const [darkPaper, setDarkPaper] = useState(readDarkPaperPreference)
   const [showMeasureNumbers, setShowMeasureNumbers] = useState(true)
   const partLayoutPreset = getPartLayoutPreset(partLayoutPresetId)
   const activePreviewLayout = useMemo(() => (
@@ -853,6 +863,18 @@ export function ScorePreview({
             Bars
           </label>
 
+          <label className="preview-toggle-control preview-toggle-control--dark-only" title="Show the score on dark paper in dark mode. Print and export always stay light.">
+            <input
+              type="checkbox"
+              checked={darkPaper}
+              onChange={(event) => {
+                setDarkPaper(event.target.checked)
+                try { window.localStorage.setItem(DARK_PAPER_KEY, event.target.checked ? '1' : '0') } catch { /* optional */ }
+              }}
+            />
+            Dark paper
+          </label>
+
           <label className="preview-toggle-control">
             <input
               type="checkbox"
@@ -1086,7 +1108,7 @@ export function ScorePreview({
         onPointerDown={handlePointerDown}
         onPointerUp={handlePointerUp}
       >
-        <div className="score-page-stack score-engraving" ref={containerRef} />
+        <div className="score-page-stack score-engraving" ref={containerRef} data-paper={darkPaper ? 'dark' : 'light'} />
       </div>
       <div className="page-controls" aria-label="Score page controls">
         <button type="button" onClick={goToPreviousPage} disabled={!musicXml || pageIndex === 0} aria-label="Previous page" title="Previous page">

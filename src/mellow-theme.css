@@ -181,3 +181,18 @@
   .editor-builder, [data-theme='dark'] .editor-builder { background: var(--mellow-raised); border-radius: 12px; }
   .editor-builder .builder-group, [data-theme='dark'] .editor-builder .builder-group { border: 0; padding: 0; }
 }
+
+/* Dark mode: the score may sit on dark paper on screen. Print and exports stay white paper with black ink. */
+.preview-toggle-control--dark-only { display: none; }
+@media screen {
+  [data-theme='dark'] .preview-toggle-control--dark-only { display: inline-flex; }
+  [data-theme='dark'] .score-engraving[data-paper='dark'] .score-page {
+    background: #1d1c1b; border-color: rgba(255, 255, 255, .08); box-shadow: 0 2px 4px rgba(0, 0, 0, .3), 0 14px 40px rgba(0, 0, 0, .35); color: #ece8e0;
+  }
+  [data-theme='dark'] .score-engraving[data-paper='dark'] .score-page svg [fill='#000000'] { fill: #ece8e0; }
+  [data-theme='dark'] .score-engraving[data-paper='dark'] .score-page svg [stroke='#000000'] { stroke: #ece8e0; }
+  [data-theme='dark'] .score-engraving[data-paper='dark'] .score-title-block,
+  [data-theme='dark'] .score-engraving[data-paper='dark'] .score-title-block * { color: #ece8e0; }
+  [data-theme='dark'] .score-engraving[data-paper='dark'] .score-page__footer,
+  [data-theme='dark'] .score-engraving[data-paper='dark'] .score-page-number { color: #a8a39a; }
+}
