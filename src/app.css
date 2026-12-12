@@ -11,6 +11,10 @@
 }
 
 .workspace-header {
+  position: relative;
+  /* Above the editor and preview. The header creates its own stacking context (backdrop-filter in the
+     mellow theme), so the Recent projects dropdown inside it can only clear the editor if the header does. */
+  z-index: 40;
   display: flex;
   align-items: center;
   justify-content: space-between;
