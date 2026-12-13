@@ -7,6 +7,7 @@ import './workspace-theme.css'
 import './dark-theme.css'
 import './features/editor/notation-colors.css'
 import './mellow-theme.css'
+import './workspace-layout.css'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
@@ -15,3 +16,4 @@ createRoot(document.getElementById('root')!).render(
     {import.meta.env.PROD ? <Analytics /> : null}
   </StrictMode>,
 )
+

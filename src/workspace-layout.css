@@ -1,0 +1,67 @@
+/* Workspace modes keep the composition and the engraved pages in one place. */
+@media screen {
+  .workspace-layout-switch {
+    display: inline-flex;
+    flex: 0 0 auto;
+    gap: 2px;
+    padding: 3px;
+    border: 1px solid var(--mellow-border);
+    border-radius: 10px;
+    background: var(--mellow-raised);
+  }
+  .workspace-layout-switch button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 32px;
+    padding: 5px 10px;
+    border: 1px solid transparent;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--mellow-muted);
+    font-size: .78rem;
+    font-weight: 650;
+    cursor: pointer;
+  }
+  .workspace-layout-switch button:hover { color: var(--mellow-ink); background: var(--mellow-hover); }
+  .workspace-layout-switch button.is-active {
+    color: var(--mellow-accent);
+    background: var(--mellow-panel);
+    border-color: var(--mellow-border);
+    box-shadow: 0 1px 3px #00000012;
+  }
+  .layout--editor, .layout--score { grid-template-columns: minmax(0, 1fr); }
+  .layout [hidden] { display: none; }
+  .layout--editor .editor-toolbar { gap: 6px; }
+  .layout--editor .editor-builder { max-height: min(30dvh, 20rem); }
+  .layout--editor .entry-panel { gap: 8px 18px; }
+  .layout--score .score-page-stack--spread {
+    --score-preview-page-width: min(720px, calc((100% - 14px) / 2));
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    width: 100%;
+    gap: 14px;
+    overflow: visible;
+  }
+  .score-page-stack--spread .score-page { flex: 0 0 var(--score-preview-page-width); margin: 0; }
+  .score-page-stack--spread .score-page:not([data-active="true"]) { display: none; }
+  @media (max-width: 1100px) {
+    .workspace-layout-switch { order: 0; }
+    .layout--editor, .layout--score { min-height: 70dvh; }
+    .layout--editor .workbench-column, .layout--score .preview-column { min-height: 70dvh; }
+  }
+  @media (max-width: 700px) {
+    .workspace-layout-switch { order: 2; }
+    .layout--score .score-page-stack--spread {
+      --score-preview-page-width: 360px;
+      width: max-content;
+      min-width: 100%;
+      justify-content: flex-start;
+    }
+  }
+  @media (max-width: 420px) {
+    .workspace-layout-switch button { padding-inline: 8px; }
+  }
+}

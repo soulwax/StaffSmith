@@ -13,6 +13,7 @@ import {
 import './ScorePreview.css'
 
 type ScorePreviewProps = {
+  spread: boolean
   musicXml: string | null
   title: string
   partLayoutPresetId: PartLayoutPresetId
@@ -423,14 +424,14 @@ function configureDisplayEngraving(
   display.EngravingRules.RenderXMeasuresPerLineAkaSystem = measuresPerSystem
 }
 
-function updateVisibleScorePage(container: HTMLElement | null, pageIndex: number) {
+function updateVisibleScorePage(container: HTMLElement | null, pageIndex: number, spread = false) {
   if (!container) {
     return
   }
 
   const pages = getScorePages(container)
   pages.forEach((page, index) => {
-    const isActive = index === pageIndex
+    const isActive = index === pageIndex || (spread && index === pageIndex + 1)
     page.dataset.active = isActive ? 'true' : 'false'
     page.setAttribute('aria-hidden', isActive ? 'false' : 'true')
     page.style.display = ''
@@ -521,6 +522,7 @@ function readDecimalSetting(value: string, min: number, max: number) {
 }
 
 export function ScorePreview({
+  spread,
   musicXml,
   title,
   partLayoutPresetId,
@@ -533,10 +535,12 @@ export function ScorePreview({
 }: ScorePreviewProps) {
   const containerRef = useRef<HTMLDivElement | null>(null)
   const dragStartRef = useRef<number | null>(null)
+  const spreadRef = useRef(spread)
   const renderIdRef = useRef(0)
   const [renderError, setRenderError] = useState<RenderError | null>(null)
   const [pageIndex, setPageIndex] = useState(0)
   const [pageCount, setPageCount] = useState(1)
+  const visiblePageIndex = spread ? pageIndex - pageIndex % 2 : pageIndex
   const [showTitle, setShowTitle] = useState(true)
   const [darkPaper, setDarkPaper] = useState(readDarkPaperPreference)
   const [showMeasureNumbers, setShowMeasureNumbers] = useState(true)
@@ -565,14 +569,15 @@ export function ScorePreview({
     setPageCount(nextPageCount)
     setPageIndex((current) => {
       const nextPageIndex = resetPage ? 0 : Math.min(current, nextPageCount - 1)
-      updateVisibleScorePage(container, nextPageIndex)
+      updateVisibleScorePage(container, nextPageIndex, spreadRef.current)
       return nextPageIndex
     })
   }, [])
 
   useEffect(() => {
-    updateVisibleScorePage(containerRef.current, pageIndex)
-  }, [pageIndex, pageCount])
+    spreadRef.current = spread
+    updateVisibleScorePage(containerRef.current, visiblePageIndex, spread)
+  }, [visiblePageIndex, pageCount, spread])
 
   useEffect(() => {
     if (!import.meta.env.DEV) {
@@ -717,11 +722,11 @@ export function ScorePreview({
   ])
 
   const goToPreviousPage = () => {
-    setPageIndex((current) => Math.max(0, current - 1))
+    setPageIndex((current) => Math.max(0, (spread ? current - current % 2 : current) - (spread ? 2 : 1)))
   }
 
   const goToNextPage = () => {
-    setPageIndex((current) => Math.min(pageCount - 1, current + 1))
+    setPageIndex((current) => Math.min(spread ? Math.floor((pageCount - 1) / 2) * 2 : pageCount - 1, (spread ? current - current % 2 : current) + (spread ? 2 : 1)))
   }
 
   useEffect(() => {
@@ -730,7 +735,7 @@ export function ScorePreview({
     }
 
     const handleAfterPrint = () => {
-      updateVisibleScorePage(containerRef.current, pageIndex)
+      updateVisibleScorePage(containerRef.current, visiblePageIndex, spread)
     }
 
     window.addEventListener('beforeprint', handleBeforePrint)
@@ -739,7 +744,7 @@ export function ScorePreview({
       window.removeEventListener('beforeprint', handleBeforePrint)
       window.removeEventListener('afterprint', handleAfterPrint)
     }
-  }, [pageIndex])
+  }, [visiblePageIndex, spread])
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -1108,16 +1113,16 @@ export function ScorePreview({
         onPointerDown={handlePointerDown}
         onPointerUp={handlePointerUp}
       >
-        <div className="score-page-stack score-engraving" ref={containerRef} data-paper={darkPaper ? 'dark' : 'light'} />
+        <div className={`score-page-stack score-engraving${spread ? ' score-page-stack--spread' : ''}`} ref={containerRef} data-paper={darkPaper ? 'dark' : 'light'} />
       </div>
       <div className="page-controls" aria-label="Score page controls">
-        <button type="button" onClick={goToPreviousPage} disabled={!musicXml || pageIndex === 0} aria-label="Previous page" title="Previous page">
+        <button type="button" onClick={goToPreviousPage} disabled={!musicXml || visiblePageIndex === 0} aria-label="Previous page" title="Previous page">
           <ChevronLeft size={17} aria-hidden="true" />
         </button>
         <span>
-          Page {musicXml ? pageIndex + 1 : 0} / {musicXml ? pageCount : 0}
+          {spread && musicXml && visiblePageIndex + 1 < pageCount ? `Pages ${visiblePageIndex + 1}–${visiblePageIndex + 2}` : `Page ${musicXml ? visiblePageIndex + 1 : 0}`} / {musicXml ? pageCount : 0}
         </span>
-        <button type="button" onClick={goToNextPage} disabled={!musicXml || pageIndex >= pageCount - 1} aria-label="Next page" title="Next page">
+        <button type="button" onClick={goToNextPage} disabled={!musicXml || visiblePageIndex + (spread ? 2 : 1) >= pageCount} aria-label="Next page" title="Next page">
           <ChevronRight size={17} aria-hidden="true" />
         </button>
       </div>

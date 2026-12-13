@@ -7,6 +7,9 @@ import {
   Gauge,
   Info,
   LayoutDashboard,
+  Columns2,
+  SquarePen,
+  BookOpen,
   Music2,
   Moon,
   PanelRightClose,
@@ -68,6 +71,7 @@ const LEGACY_PROJECT_TITLE = 'Untitled sketch'
 const API_TIMEOUT_MS = 45_000
 const API_PREFLIGHT_TIMEOUT_MS = 3_000
 type AppView = 'workspace' | 'help' | 'about'
+type WorkspaceLayout = 'split' | 'editor' | 'score'
 
 function formatModeLabel(mode: InputMode) {
   return mode === 'notes' ? 'StaffScript' : 'StaffScript (legacy chords)'
@@ -320,6 +324,7 @@ export function App() {
     initialDraft?.advancedLayoutSettings ?? DEFAULT_ADVANCED_PART_LAYOUT_SETTINGS,
   ))
   const [view, setView] = useState<AppView>(() => getCurrentView())
+  const [workspaceLayout, setWorkspaceLayout] = useState<WorkspaceLayout>('split')
   const [theme, setTheme] = useState<'light' | 'dark'>(() => {
     try {
       return window.localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light'
@@ -613,6 +618,19 @@ export function App() {
             </div>
           ) : null}
         </div>
+        {view === 'workspace' ? (
+          <div className="workspace-layout-switch" role="group" aria-label="Workspace layout">
+            <button type="button" className={workspaceLayout === 'split' ? 'is-active' : ''} aria-pressed={workspaceLayout === 'split'} onClick={() => setWorkspaceLayout('split')} title="Editor and score">
+              <Columns2 size={16} aria-hidden="true" /><span>Split</span>
+            </button>
+            <button type="button" className={workspaceLayout === 'editor' ? 'is-active' : ''} aria-pressed={workspaceLayout === 'editor'} onClick={() => setWorkspaceLayout('editor')} title="Expand editor">
+              <SquarePen size={16} aria-hidden="true" /><span>Editor</span>
+            </button>
+            <button type="button" className={workspaceLayout === 'score' ? 'is-active' : ''} aria-pressed={workspaceLayout === 'score'} onClick={() => setWorkspaceLayout('score')} title="Expand score as a two-page spread">
+              <BookOpen size={16} aria-hidden="true" /><span>Score</span>
+            </button>
+          </div>
+        ) : null}
         <nav className="workspace-nav" aria-label="Primary">
           <a className={view === 'workspace' ? 'is-active' : ''} href="#/" aria-label="Workspace" title="Workspace">
             <LayoutDashboard size={17} aria-hidden="true" />
@@ -681,8 +699,8 @@ export function App() {
           <AboutPage />
         </main>
       ) : (
-      <main className="layout">
-        <div className="workbench-column">
+      <main className={`layout layout--${workspaceLayout}`}>
+        <div className="workbench-column" hidden={workspaceLayout === 'score'}>
           <EditorPanel
             examples={EXAMPLES}
             input={state.input}
@@ -695,8 +713,9 @@ export function App() {
 
         </div>
 
-        <div className="preview-column">
+        <div className="preview-column" hidden={workspaceLayout === 'editor'}>
           <ScorePreview
+            spread={workspaceLayout === 'score'}
             musicXml={state.musicXml}
             title={projectTitle}
             partLayoutPresetId={partLayoutPresetId}
